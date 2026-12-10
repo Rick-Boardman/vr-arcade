@@ -1,5 +1,6 @@
 // Race meters increase toward the finish, independently of course travel direction.
-// No position projection, physics, clocks, network authority or scoring lives here.
+// Pack separation resolves circles in that frame. Projection, motion integration,
+// clocks, network authority and scoring stay with the game.
 function finite(value, name) {
   if (!Number.isFinite(value)) throw new TypeError(`arcade/racing: ${name} must be finite`);
   return value;
@@ -144,5 +145,180 @@ export function createRace({ course, tieBreak = () => 0, ...options } = {}) {
       return ordered.map((racer, index) => ({ ...racer, rank: index + 1, gapToLeader: leader - racer.distance }));
     },
     reset() { racers.clear(); },
+  };
+}
+
+const MAX_PACK_STEPS = 240;
+const MAX_PACK_PASSES = 32;
+const CONTACT_EPSILON = 1e-6;
+
+function fieldKey(value, name) {
+  if (typeof value !== "string" || !value.length) throw new TypeError(`arcade/racing: ${name} must be a nonempty string`);
+  return value;
+}
+
+function component(body, key) {
+  const value = body[key];
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new TypeError(`arcade/racing: ${key} must be a finite number`);
+  }
+  return value;
+}
+
+function rate(body, key) {
+  const value = body[key];
+  if (value == null) return 0;
+  return component(body, key);
+}
+
+/**
+ * Circle separation in the course frame. Create once and call separate() from
+ * the game's fixed step: the pair sweep allocates nothing and writes in place.
+ */
+export function createPackSeparation({
+  radius = 0.5,
+  stiffness = 1,
+  maxPush = Infinity,
+  timestep = 1 / 60,
+  passes = 4,
+  axis = "s",
+  lateral = "offset",
+  speed: speedKey = "speed",
+  lateralSpeed: lateralSpeedKey = "latVel",
+  radiusKey = "radius",
+  movableKey = "movable",
+  groupKey = "owner",
+  onContact = null,
+} = {}) {
+  if (!Number.isFinite(radius) || !(radius > 0)) throw new RangeError("arcade/racing: radius must be positive");
+  if (!Number.isFinite(stiffness) || !(stiffness > 0)) throw new RangeError("arcade/racing: stiffness must be positive");
+  if (maxPush !== Infinity && (!Number.isFinite(maxPush) || !(maxPush > 0))) {
+    throw new RangeError("arcade/racing: maxPush must be positive");
+  }
+  if (!Number.isFinite(timestep) || !(timestep > 0)) throw new RangeError("arcade/racing: timestep must be positive");
+  if (!Number.isSafeInteger(passes) || passes < 1 || passes > MAX_PACK_PASSES) {
+    throw new RangeError("arcade/racing: passes must be an integer from 1 to 32");
+  }
+  axis = fieldKey(axis, "axis");
+  lateral = fieldKey(lateral, "lateral");
+  speedKey = fieldKey(speedKey, "speed");
+  lateralSpeedKey = fieldKey(lateralSpeedKey, "lateralSpeed");
+  radiusKey = fieldKey(radiusKey, "radiusKey");
+  movableKey = fieldKey(movableKey, "movableKey");
+  groupKey = fieldKey(groupKey, "groupKey");
+  const keys = [axis, lateral, speedKey, lateralSpeedKey, radiusKey, movableKey, groupKey];
+  if (new Set(keys).size !== keys.length) throw new RangeError("arcade/racing: pack fields must be distinct");
+  if (onContact != null && typeof onContact !== "function") throw new TypeError("arcade/racing: onContact must be a function");
+
+  const hard = stiffness >= 1;
+
+  function bodyRadius(body) {
+    const value = body[radiusKey];
+    if (value == null) return radius;
+    if (typeof value !== "number" || !Number.isFinite(value) || !(value > 0)) {
+      throw new RangeError("arcade/racing: radius must be positive");
+    }
+    return value;
+  }
+
+  function validateBody(body) {
+    if (body == null || typeof body !== "object") throw new TypeError("arcade/racing: racer must be an object");
+    component(body, axis);
+    component(body, lateral);
+    rate(body, speedKey);
+    rate(body, lateralSpeedKey);
+    bodyRadius(body);
+  }
+
+  function addVelocity(body, along, across) {
+    body[speedKey] = rate(body, speedKey) + along;
+    body[lateralSpeedKey] = rate(body, lateralSpeedKey) + across;
+  }
+
+  function stopClosing(left, right, alongS, alongL, fraction) {
+    const leftMoves = left[movableKey] !== false;
+    const rightMoves = right[movableKey] !== false;
+    if ((!leftMoves && !rightMoves) || !(fraction > 0)) return;
+    const closing = (rate(right, speedKey) - rate(left, speedKey)) * alongS
+      + (rate(right, lateralSpeedKey) - rate(left, lateralSpeedKey)) * alongL;
+    if (closing >= 0) return;
+    if (leftMoves && rightMoves) {
+      const half = -closing * fraction / 2;
+      addVelocity(left, -alongS * half, -alongL * half);
+      addVelocity(right, alongS * half, alongL * half);
+      return;
+    }
+    const cancel = closing * fraction;
+    if (leftMoves) addVelocity(left, alongS * cancel, alongL * cancel);
+    else addVelocity(right, -alongS * cancel, -alongL * cancel);
+  }
+
+  // Locals and in-place field writes only. Do not allocate here.
+  function relax(bodies, count) {
+    for (let pass = 0; pass < passes; pass++) {
+      for (let i = 0; i < count; i++) {
+        const left = bodies[i];
+        for (let j = i + 1; j < count; j++) {
+          const right = bodies[j];
+          const leftGroup = left[groupKey];
+          if (leftGroup != null && leftGroup === right[groupKey]) continue;
+          const leftS = left[axis];
+          const leftL = left[lateral];
+          const ds = right[axis] - leftS;
+          const dl = right[lateral] - leftL;
+          const dist = Math.hypot(ds, dl);
+          const reach = bodyRadius(left) + bodyRadius(right);
+          if (dist >= reach) continue;
+          const full = reach - dist;
+          const alongS = dist < CONTACT_EPSILON ? 1 : ds / dist;
+          const alongL = dist < CONTACT_EPSILON ? 0 : dl / dist;
+          const leftMoves = left[movableKey] !== false;
+          const rightMoves = right[movableKey] !== false;
+          const shareLeft = leftMoves && rightMoves ? 0.5 : leftMoves ? 1 : 0;
+          const shareRight = leftMoves && rightMoves ? 0.5 : rightMoves ? 1 : 0;
+          if (shareLeft === 0 && shareRight === 0) continue;
+          const correction = hard ? full : stiffness * full;
+          let moveLeft = correction * shareLeft;
+          let moveRight = correction * shareRight;
+          if (moveLeft > maxPush) moveLeft = maxPush;
+          if (moveRight > maxPush) moveRight = maxPush;
+          if (moveLeft > 0) {
+            left[axis] = leftS - alongS * moveLeft;
+            left[lateral] = leftL - alongL * moveLeft;
+            if (onContact !== null) onContact(left);
+          }
+          if (moveRight > 0) {
+            right[axis] = right[axis] + alongS * moveRight;
+            right[lateral] = right[lateral] + alongL * moveRight;
+            if (onContact !== null) onContact(right);
+          }
+          let fraction = (moveLeft + moveRight) / full;
+          if (fraction > 1) fraction = 1;
+          stopClosing(left, right, alongS, alongL, fraction);
+        }
+      }
+    }
+  }
+
+  function separate(bodies, dt = timestep) {
+    if (!Array.isArray(bodies)) throw new TypeError("arcade/racing: racers must be an array");
+    if (!Number.isFinite(dt) || !(dt > 0)) throw new RangeError("arcade/racing: dt must be positive");
+    const steps = Math.round(dt / timestep);
+    if (!Number.isSafeInteger(steps) || steps < 1 || steps > MAX_PACK_STEPS) {
+      throw new RangeError("arcade/racing: dt must cover 1 to 240 fixed steps");
+    }
+    const count = bodies.length;
+    for (let index = 0; index < count; index++) validateBody(bodies[index]);
+    for (let step = 0; step < steps; step++) relax(bodies, count);
+    return bodies;
+  }
+
+  return {
+    config: Object.freeze({
+      radius, stiffness, maxPush, timestep, passes,
+      axis, lateral, speed: speedKey, lateralSpeed: lateralSpeedKey,
+      radiusKey, movableKey, groupKey,
+    }),
+    separate,
   };
 }

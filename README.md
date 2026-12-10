@@ -4,13 +4,13 @@
 
 ## Ownership
 
-Arcade owns reusable game rules and lifecycle: seeded courses, lanes, and map validation (`./course`), progress, laps, gaps, standings and finish (`./racing`), audio lifecycle (`./audio`), `./presentation` (in-world name tags, appearance on game meshes, and the lifecycle of remote players' presentation), and `./entry` (prepare, entered, countdown, start and leave over Magna's released handoff). Halo owns the scene rig, frame loop, navigation, input, HUD, selection, WebXR, and the curve/surface primitives a road ribbon is built from. Games own their worlds, themes, buildings, trackside art, assets, licences, cue selection, and motion-to-pitch mapping. Magna owns lobby, matching, and the party client. No module has a backend dependency or creates cloud resources or recurring cost. Character geometry, wardrobe assets and identity policy (name uniqueness, storage, moderation) stay in the game; the lobby and its dresser are Magna's.
+Arcade owns reusable game rules and lifecycle: seeded courses, lanes, and map validation (`./course`), progress, laps, gaps, standings, finish and pack separation (`./racing`), audio lifecycle (`./audio`), `./presentation` (in-world name tags, appearance on game meshes, and the lifecycle of remote players' presentation), and `./entry` (prepare, entered, countdown, start and leave over Magna's released handoff). Halo owns the scene rig, frame loop, navigation, input, HUD, selection, WebXR, and the curve/surface primitives a road ribbon is built from. Games own their worlds, themes, buildings, trackside art, assets, licences, cue selection, and motion-to-pitch mapping. Magna owns lobby, matching, and the party client. No module has a backend dependency or creates cloud resources or recurring cost. Character geometry, wardrobe assets and identity policy (name uniqueness, storage, moderation) stay in the game; the lobby and its dresser are Magna's.
 
 The owner approved this foundation on 2026-11-09; it is the library this README describes.
 
 ## Use
 
-Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Tests install Halo v0.3.19. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
+Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.19. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
 
 ```html
 <script type="importmap">
@@ -204,7 +204,7 @@ Default limits: a bend tighter than the fit half-width (the paved half-width, un
 ## Racing API
 
 ```js
-import { createRace, raceProgress, courseGap } from '@rb/arcade/racing';
+import { createRace, createPackSeparation, raceProgress, courseGap } from '@rb/arcade/racing';
 import { sampleCourse } from '@rb/arcade/course';
 
 // course is a buildCourse() result. This example uses a closed course.
@@ -219,7 +219,7 @@ const leadMeters = race.gap('car-a', 'car-b');
 const nearbyMeters = courseGap(course, state.s, race.get('car-b').s);
 ```
 
-`raceProgress(course, distance, {laps = 1, direction = 1, start})` is pure. `course.length` is positive finite meters and `course.closed` is boolean, as released by `./course`. `distance` is signed, **unwrapped race meters from the start**, increasing toward the finish. It is not a wrapped station or a world position. Physics integration, projection onto the course, teleport/checkpoint validation and network authority stay with the game. A wrapped station alone cannot distinguish reverse travel from a forward lap or a multi-lap jump; supply the actual signed displacement to `advance` or accumulated race distance to `update`.
+`raceProgress(course, distance, {laps = 1, direction = 1, start})` is pure. `course.length` is positive finite meters and `course.closed` is boolean, as released by `./course`. `distance` is signed, **unwrapped race meters from the start**, increasing toward the finish. It is not a wrapped station or a world position. Motion integration, projection onto the course, teleport/checkpoint validation and network authority stay with the game. Overlapping racers are separated by `createPackSeparation`. A wrapped station alone cannot distinguish reverse travel from a forward lap or a multi-lap jump; supply the actual signed displacement to `advance` or accumulated race distance to `update`.
 
 The result has `distance`, course station `s` (pass to `sampleCourse`), signed `completedLaps`, `lapDistance`, clamped race `fraction`, `finished` and `total` meters. Closed courses wrap at exact equality, including multiple loops per update; backward travel undoes laps, so -1 meter on a 100-meter loop is lap -1 at station 99. `lapDistance` is the remainder within that lap. `direction: -1` races toward decreasing course stations while race distance still increases toward the finish; backing up has a negative delta in either direction. Direction changes the station, not the course's sampled tangent; reverse-facing meshes remain the game's responsibility.
 
@@ -243,7 +243,29 @@ Use one monotonic time origin and unit for every racer (for example elapsed seco
 
 Equal race distances or finish times use `tieBreak(a, b)`, an optional standard sort comparator returning a finite number (negative puts `a` first). It receives isolated snapshots. Supply a pure, consistent comparator, for example one using a game-owned grid-slot table; an equal result falls back to ascending ID by JavaScript code-unit order, independent of insertion/arrival order or locale. Ties are exact; quantization, shared-place awards and points policy remain in the game. All finished racers have zero meter gap to each other; finish time determines their order.
 
-Invalid numbers, rules, IDs, unknown racers and decreasing timestamps throw with `arcade/racing:`. Invalid updates leave the ledger unchanged. The module imports no physics, renderer, transport or clock and holds no listeners, timers, or GPU resources: no disposal is needed. `reset` releases its racer entries; dropping the ledger releases all remaining state. Its course geometry snapshot survives the game's later `disposeCourse`; pure helpers reject a disposed course. Neither source game is migrated in this release.
+Invalid numbers, rules, IDs, unknown racers and decreasing timestamps throw with `arcade/racing:`. Invalid updates leave the ledger unchanged. The module imports no renderer, transport or clock and holds no listeners, timers, or GPU resources: no disposal is needed. `reset` releases its racer entries; dropping the ledger releases all remaining state. Its course geometry snapshot survives the game's later `disposeCourse`; pure helpers reject a disposed course.
+
+### Pack separation
+
+```js
+const pack = createPackSeparation({
+  radius: 0.575,
+  stiffness: 1,
+  maxPush: Infinity,
+  timestep: 1 / 60,
+  onContact(racer) { /* Game-owned contact, such as a bump. */ },
+});
+// Once per fixed step, after the game has integrated s/offset from speed/latVel:
+pack.separate(racers, 1 / 60);
+```
+
+`createPackSeparation` returns `{config, separate}`. `config` is frozen. Create the solver once and reuse it. `separate(racers, dt = timestep)` writes the same array in place and returns it. `dt` must be a positive finite multiple of `timestep` that rounds to between 1 and 240 steps (`Math.round(dt / timestep)`). The default timestep is `1/60`. Two calls with the same racers and the same `dt` make the same writes. A `dt` of two timesteps matches calling `separate` twice with one timestep.
+
+Each step runs `passes` pair sweeps (default 4) in index order. A racer is `{s, offset, speed, latVel}` in meters and meters per second, on the course frame: `s` along the centerline, `offset` lateral. Those field names are the defaults (`axis`, `lateral`, `speed`, `lateralSpeed`, `radiusKey`, `movableKey`, `groupKey`) and can be renamed; the seven names must be distinct nonempty strings. A missing `radius` uses the configured radius (default `0.5`). A missing speed reads as 0. `movable: false` keeps that racer still and gives the whole correction to the other. The same `owner`, when both values are not null, skips the pair, so a rider and a body they dropped can share a group.
+
+Overlap is `radiusA + radiusB - distance`. `stiffness` (default 1) is the fraction of that overlap removed per pair per pass. Values above 1 still remove at most the overlap. `maxPush` (default `Infinity`) is the most either racer moves, in meters, for one pair in one pass. The push is along the line between the circles. A coincident pair separates along `+s`. Closing speed along that line is removed in the same fraction as the overlap. The hit is inelastic: the solver does not add a bounce. `onContact(racer)` runs after each write that moves a racer, so one step can call it more than once for the same racer. It must not throw; a throw leaves that step partial.
+
+`separate` checks the array and every racer before the first write. A bad sample leaves the pack untouched. The pair sweep then uses only locals and in-place field writes: no pair objects, no copied arrays, no new racers. Garbage-can-race's `separatePack` is this hard solve (`stiffness` 1, unlimited `maxPush`, four passes) with radius `0.575` and a contact callback for its bump. Motion between steps, hazards and network authority stay in the game.
 
 ## Game entry
 
@@ -291,7 +313,7 @@ Presentation tests use Three.js and canvas doubles to cover texture rebinding, t
 
 ## Layout
 
-`src/audio.js`, `src/presentation.js`, `src/course.js` (with `src/course/`), `src/racing.js` and `src/entry.js` are the browser ESM modules. Corresponding files in `test/` hold the Node tests, including racing seam/reverse travel, course sampling integration, finish order, configurable deterministic ties, and entry's shared `startsAt`, late and duplicate notices, leave, disposal and reported failures. `.github/workflows/build.yml` checks pull requests and branch pushes.
+`src/audio.js`, `src/presentation.js`, `src/course.js` (with `src/course/`), `src/racing.js` and `src/entry.js` are the browser ESM modules. Corresponding files in `test/` hold the Node tests, including racing seam/reverse travel, course sampling integration, finish order, configurable deterministic ties, pack separation at a fixed 1/60 step, and entry's shared `startsAt`, late and duplicate notices, leave, disposal and reported failures. `.github/workflows/build.yml` checks pull requests and branch pushes.
 
 ## Constraints
 
