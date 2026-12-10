@@ -1,6 +1,6 @@
 {
   "name": "@rb/arcade",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Shared game modules (audio, player presentation, seeded courses, racing, Magna game entry) over Halo and game-owned assets and policies",
   "type": "module",
   "exports": {
@@ -14,16 +14,19 @@
   "scripts": {
     "check": "node scripts/check.mjs",
     "test": "node --test",
-    "build": "npm run check && npm test"
+    "build": "npm run check && npm test",
+    "test:browser": "node scripts/look-at-emulated-headset.mjs"
   },
   "engines": { "node": ">=24" },
   "peerDependencies": {
-    "@rb/halo": ">=0.3.1"
+    "@rb/halo": ">=0.3.18"
   },
   "peerDependenciesMeta": {
     "@rb/halo": { "optional": true }
   },
   "devDependencies": {
-    "@rb/halo": "github:Rick-Boardman/vr-halo#v0.3.1"
+    "@rb/halo": "github:Rick-Boardman/vr-halo#v0.3.18",
+    "iwer": "2.8.0",
+    "playwright": "1.65.1"
   }
 }
