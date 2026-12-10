@@ -10,7 +10,7 @@ The owner approved this foundation on 2026-11-09; it is the library this README 
 
 ## Use
 
-Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0; the tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
+Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 moves the Halo peer this library is tested with to v0.3.18. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
 
 ```html
 <script type="importmap">
@@ -26,7 +26,7 @@ Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-a
 </script>
 ```
 
-`./course` also needs `@rb/halo` at `>=0.3.1` on that import map (`@rb/halo/curve-surface` pointing at `node_modules`). Halo is an optional peer: audio and presentation install without it. A sibling checkout path is not a dependency. Keep a single Three.js instance, the one Halo peers. Arcade does not declare a Three.js dependency or peer, and no module imports it: presentation takes the game's `THREE` as an argument. The course surface calls Halo, and Halo imports that copy. Tests resolve Three.js through Halo's peer dependency.
+`./course` also needs `@rb/halo` at `>=0.3.18` on that import map (`@rb/halo/curve-surface` pointing at `node_modules`). Halo is an optional peer: audio and presentation install without it. A sibling checkout path is not a dependency. Keep a single Three.js instance, the one Halo peers. Arcade does not declare a Three.js dependency or peer, and no module imports it: presentation takes the game's `THREE` as an argument. The course surface calls Halo, and Halo imports that copy. Tests resolve Three.js through Halo's peer dependency.
 
 ## Audio API
 
@@ -284,6 +284,8 @@ The optional `now`, `schedule` and `cancel` arguments exist so a game can share 
 ## Validation and device coverage
 
 Use Node 24: `npm ci`, then `npm run build`. The build syntax-checks source/tests and runs Node's test runner; `npm pack --dry-run` verifies the installable source artifact. CI runs both. There is no transpilation output.
+
+`npm run test:browser` is separate from the build. It needs `npx playwright install chromium` and the `iwer` devDependency. The script serves `examples/course/`, which builds one circuit ribbon with `./course` and registers `hudSystem.setXrSceneRayTest` for a marker in front of the panels. Meta's Immersive Web Emulator, through `@rb/halo/testing/emulated-headset.mjs`, opens the HUD's own Enter VR control. The check confirms the session, that HUD materials test depth and write none, and that a trigger on the nearer marker selects the marker. It is not a physical headset. Arcade does not own a game's HUD: each game registers its own scene ray test.
 
 Presentation tests use Three.js and canvas doubles to cover texture rebinding, tag placement, clone-only colouring, rebuilds on a look change, hiding, release, and that only module-owned sprites, materials and textures are disposed; no browser has rendered a tag yet. Audio tests exercise lifecycle and injected browser API doubles, including refused gesture unlock, suspended contexts, media play rejection, pending starts, loop shutdown, end cleanup and owned/borrowed context disposal. No real phone (iOS/Safari or Android/Chrome) or Quest headset has been checked for audio output, gesture permission, XR input, background/resume interruption, hardware mute, or codec support. Those checks remain for release/adoption testing and must not be inferred from mocks or a desktop browser.
 

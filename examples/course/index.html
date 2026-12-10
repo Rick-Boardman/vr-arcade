@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arcade — course ribbon in an emulated headset</title>
+    <link rel="icon" href="data:," />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/": "/node_modules/three/",
+          "troika-three-text": "/node_modules/troika-three-text/dist/troika-three-text.esm.js",
+          "troika-three-utils": "/node_modules/troika-three-utils/dist/troika-three-utils.esm.js",
+          "troika-worker-utils": "/node_modules/troika-worker-utils/dist/troika-worker-utils.esm.js",
+          "webgl-sdf-generator": "/node_modules/webgl-sdf-generator/dist/webgl-sdf-generator.mjs",
+          "bidi-js": "/node_modules/bidi-js/dist/bidi.mjs",
+          "@rb/halo": "/node_modules/@rb/halo/src/core.js",
+          "@rb/halo/": "/node_modules/@rb/halo/",
+          "@rb/halo/curve-surface": "/node_modules/@rb/halo/src/curve-surface.js",
+          "@rb/arcade/course": "/src/course.js"
+        }
+      }
+    </script>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #10140c; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
