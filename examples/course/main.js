@@ -1,5 +1,5 @@
 // A circuit ribbon plus one marker, so the emulated-headset check can enter VR
-// and confirm a nearer scene object takes the controller trigger.
+// and confirm a nearer world mesh leaves the HUD panel on top and leaves the trigger with the panel.
 import * as THREE from "three";
 import {
   createSceneHudBootstrap,
@@ -57,12 +57,6 @@ function pickHitFromRay(origin, direction) {
   return { id: "marker", distance: hit.distance, point: hit.point };
 }
 
-// Distance decides the trigger. Without this, the HUD behind the marker takes it.
-hudSystem.setXrSceneRayTest((origin, direction) => {
-  const distance = Number(pickHitFromRay(origin, direction)?.distance);
-  return Number.isFinite(distance) && distance >= 0 ? distance : null;
-});
-
 const page = {
   renderer,
   hudSystem,
@@ -71,15 +65,6 @@ const page = {
   marker,
   selected: null,
   roadVertices: surface.geometry.getAttribute("position").count,
-  placeMarkerInFront() {
-    const origin = new THREE.Vector3();
-    camera.getWorldPosition(origin);
-    const direction = new THREE.Vector3();
-    camera.getWorldDirection(direction);
-    const distance = Math.min(hudSystem.getXrFocusDistance({ from: origin }), 2.5);
-    marker.position.copy(origin).addScaledVector(direction, distance);
-    marker.position.y = origin.y;
-  },
 };
 globalThis.__arcadeCourse = page;
 
