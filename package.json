@@ -1,9 +1,10 @@
 {
   "name": "@rb/arcade",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Shared game modules (audio, player presentation, seeded courses, racing, Magna game entry) over Halo and game-owned assets and policies",
   "type": "module",
   "exports": {
+    "./grove": "./src/grove.js",
     "./simulation": "./src/simulation.js",
     "./progress": "./src/progress.js",
     "./cycle": "./src/cycle.js",

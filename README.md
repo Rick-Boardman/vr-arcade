@@ -2,6 +2,10 @@
 
 `@rb/arcade` is the shared game library for the VR games. It uses Halo (`@rb/halo`). The owner accepted this package name, the folder `nexus/vr/arcade`, and a public GitHub repository `Rick-Boardman/vr-arcade` on 2026-11-11.
 
+## Grove
+
+`@rb/arcade/grove` exports `branchGeometry(THREE, species, seed, detailed)` for oak, elm and fir. Cache its unit-height Y-up bark and foliage buffers. Use vertex colours, double-sided cutouts with `sprayTexture(THREE, species === "fir")` and alpha testing on foliage. Both functions use the caller’s Three.js instance. The caller owns materials and disposal.
+
 ## Simulation
 
 `@rb/arcade/simulation` supplies `advanceClock(position, delta, period)` with a boundary count, atomic `exchange(stock, inputs, outputs)` recipes for nonnegative integer quantities, `prioritizeNeeds({food: [available, target]})` ranked by relative shortfall, and `splitTimes(interval, limit)`. Create the split sampler once per attempt and pass cumulative meters and elapsed seconds to get interpolated crossing times. Games own all content, rewards and storage.
