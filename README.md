@@ -2,6 +2,10 @@
 
 `@rb/arcade` is the shared game library for the VR games. It uses Halo (`@rb/halo`). The owner accepted this package name, the folder `nexus/vr/arcade`, and a public GitHub repository `Rick-Boardman/vr-arcade` on 2026-11-11.
 
+## Simulation
+
+`@rb/arcade/simulation` supplies `advanceClock(position, delta, period)` with a boundary count, atomic `exchange(stock, inputs, outputs)` recipes for nonnegative integer quantities, `prioritizeNeeds({food: [available, target]})` ranked by relative shortfall, and `splitTimes(interval, limit)`. Create the split sampler once per attempt and pass cumulative meters and elapsed seconds to get interpolated crossing times. Games own all content, rewards and storage.
+
 ## Progress and audio channels
 
 `@rb/arcade/progress` exports `evaluateGoals(steps, state, claimed)`. Give each ordered objective a unique id, a done predicate and optional hint or contract reward. Persist returned claimed IDs together with applied awards. The first unfinished step is next. `seededLayer(length, seed, generate, changes)` provides mutable numeric cells and a sparse snapshot. Use a pure generator of index and seed. Version the generator in the game save. `createChannels(levels, makeAdapter)` in `@rb/arcade/audio` returns named audio controllers with normalized gains and independent lifetimes.
