@@ -4,6 +4,8 @@
 
 ## Grove
 
+`@rb/arcade/gait` exports `legWeights(geometry, cutoff, options)` for grounded Y-up meshes with forward along Z. Set cutoff below the belly where the legs separate. Each connected leg gets a signed swing weight, tapering to zero at the cutoff. Options include `bound` for paired hops and `tail` for a ground-touching tail at the negative Z end.
+
 `@rb/arcade/grove` exports `branchGeometry(THREE, species, seed, detailed)` for oak, elm and fir. Cache its unit-height Y-up bark and foliage buffers. Use vertex colours, double-sided cutouts with `sprayTexture(THREE, species === "fir")` and alpha testing on foliage. Both functions use the caller’s Three.js instance. The caller owns materials and disposal.
 
 ## Simulation

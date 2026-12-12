@@ -1,0 +1,55 @@
+// Classify continuous surfaces once, before animation. Weld duplicated
+// positions at UV seams without modifying the original vertex buffers.
+export function legWeights(geometry, cutoff, { bound = false, tail = false } = {}) {
+  const p = geometry.attributes.position;
+  const indices = geometry.index?.array;
+  if (!(cutoff > 0)) throw new RangeError("Expected a positive leg cutoff");
+  const parent = new Int32Array(p.count).fill(-1);
+  const weld = new Map();
+  function root(i) {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+    return i;
+  }
+  for (let i = 0; i < p.count; i++) {
+    if (p.getY(i) >= cutoff) continue;
+    const key = [p.getX(i), p.getY(i), p.getZ(i)].join(",");
+    parent[i] = weld.get(key) ?? i;
+    weld.set(key, i);
+  }
+  for (let i = 0; i < (indices?.length ?? p.count); i++) {
+    const j = i % 3 === 2 ? i - 2 : i + 1;
+    const a = indices ? indices[i] : i, b = indices ? indices[j] : j;
+    if (parent[a] !== -1 && parent[b] !== -1) parent[root(a)] = root(b);
+  }
+  const groups = new Map();
+  for (let i = 0; i < p.count; i++) {
+    if (parent[i] === -1) continue;
+    const id = root(i);
+    if (!groups.has(id)) groups.set(id, { x: 0, z: 0, min: cutoff, points: [] });
+    const g = groups.get(id);
+    g.points.push(i);
+    g.x += p.getX(i);
+    g.z += p.getZ(i);
+    g.min = Math.min(g.min, p.getY(i));
+  }
+  const legs = [...groups.values()].filter(g => g.min < cutoff * .19);
+  for (const g of legs) {
+    g.x /= g.points.length;
+    g.z /= g.points.length;
+  }
+  legs.sort((a,b) => a.z - b.z);
+  if (tail) legs.shift();
+  if (legs.length !== (bound ? 3 : 4)) throw new Error("[gait] Unexpected leg count: " + legs.length);
+  const weights = new Float32Array(p.count);
+  for (const [end, pair] of [legs.slice(0,-2), legs.slice(-2)].entries()) {
+    pair.sort((a,b) => a.x - b.x);
+    for (const [side, leg] of pair.entries()) {
+      const phase = (end ? 1 : -1) * (bound || side ? 1 : -1);
+      for (const i of leg.points) {
+        const t = Math.max(0, (p.getY(i) / cutoff - .14) / .86);
+        weights[i] = phase * (1 - t*t*(3 - 2*t));
+      }
+    }
+  }
+  return weights;
+}
