@@ -8,6 +8,17 @@ Arcade owns reusable game rules and lifecycle: seeded courses, lanes, and map va
 
 The owner approved this foundation on 2026-11-09; it is the library this README describes.
 
+## Cyclic transitions
+
+Version 0.8.0 adds `createCycleBlend(count, options)` from `@rb/arcade/cycle`.
+Call the returned sampler with a fractional phase index and elapsed real seconds.
+For example, `sample(2.5, dt)` targets the middle of phase 2, while index 0
+mixes the last and first phases evenly. The first call initializes immediately.
+The sampler reuses its normalized array. Copy it to keep a snapshot.
+The transition width defaults to 0.4 phase units centered on each boundary.
+The response time defaults to 0.5 seconds and can be zero for exact sampling.
+Games own calendar rules, playback speed, colours and effects.
+
 ## Use
 
 Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.19. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
@@ -16,6 +27,7 @@ Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-a
 <script type="importmap">
 {
   "imports": {
+    "@rb/arcade/cycle": "./node_modules/@rb/arcade/src/cycle.js",
     "@rb/arcade/audio": "./node_modules/@rb/arcade/src/audio.js",
     "@rb/arcade/presentation": "./node_modules/@rb/arcade/src/presentation.js",
     "@rb/arcade/course": "./node_modules/@rb/arcade/src/course.js",
