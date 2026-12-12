@@ -2,6 +2,10 @@
 
 `@rb/arcade` is the shared game library for the VR games. It uses Halo (`@rb/halo`). The owner accepted this package name, the folder `nexus/vr/arcade`, and a public GitHub repository `Rick-Boardman/vr-arcade` on 2026-11-11.
 
+## Progress and audio channels
+
+`@rb/arcade/progress` exports `evaluateGoals(steps, state, claimed)`. Give each ordered objective a unique id, a done predicate and optional hint or contract reward. Persist returned claimed IDs together with applied awards. The first unfinished step is next. `seededLayer(length, seed, generate, changes)` provides mutable numeric cells and a sparse snapshot. Use a pure generator of index and seed. Version the generator in the game save. `createChannels(levels, makeAdapter)` in `@rb/arcade/audio` returns named audio controllers with normalized gains and independent lifetimes.
+
 ## Ownership
 
 Arcade owns reusable game rules and lifecycle: seeded courses, lanes, and map validation (`./course`), progress, laps, gaps, standings, finish and pack separation (`./racing`), audio lifecycle (`./audio`), `./presentation` (in-world name tags, appearance on game meshes, and the lifecycle of remote players' presentation), and `./entry` (prepare, entered, countdown, start and leave over Magna's released handoff). Halo owns the scene rig, frame loop, navigation, input, HUD, selection, WebXR, and the curve/surface primitives a road ribbon is built from. Games own their worlds, themes, buildings, trackside art, assets, licences, cue selection, and motion-to-pitch mapping. Magna owns lobby, matching, and the party client. No module has a backend dependency or creates cloud resources or recurring cost. Character geometry, wardrobe assets and identity policy (name uniqueness, storage, moderation) stay in the game; the lobby and its dresser are Magna's.

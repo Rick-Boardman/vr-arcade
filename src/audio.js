@@ -5,6 +5,12 @@ function gainValue(value) {
   return value;
 }
 
+// Each bus owns one adapter. A shared context must be closed by its owner.
+export function createChannels(levels, makeAdapter) {
+  return Object.fromEntries(Object.entries(levels).map(([name, gain]) =>
+    [name, createAudio(makeAdapter(name), { gain })]));
+}
+
 function attemptAll(jobs) {
   const errors = [];
   for (const job of jobs) {
