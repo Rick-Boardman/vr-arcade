@@ -35,6 +35,18 @@ function components(geometry, cutoff) {
   return [...groups.values()];
 }
 
+// Two links in the sagittal plane. Positive angles move the ankle forward.
+// The stance foot follows the ground, the returning foot clears it at mid-step.
+export function solveStride(swing, lift, reach=.2, upper=.42, lower=.42, clearance=.095) {
+  if (!(upper>0 && lower>0 && reach>=0 && clearance>=0)) throw new RangeError("Invalid limb dimensions");
+  const forward=reach*swing;
+  const down=Math.max(.001,Math.sqrt(Math.max(0,(upper+lower)**2-reach**2))-.003-clearance*Math.max(0,lift));
+  const cosine=(forward**2+down**2-upper**2-lower**2)/(2*upper*lower);
+  const knee=Math.acos(Math.max(-1,Math.min(1,cosine)));
+  const hip=Math.atan2(forward,down)+Math.atan2(lower*Math.sin(knee),upper+lower*Math.cos(knee));
+  return {hip,knee,shin:hip-knee};
+}
+
 // Keep each connected boot, trouser leg and lace on one side even across X=0.
 // The cutoff must be below the crotch. Exclude hands dangling alongside the hips.
 export function bipedSides(geometry, cutoff) {

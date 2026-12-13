@@ -12,3 +12,12 @@ float arcadeCurrent(float downstream, float across, float seconds) {
   return smoothstep(1.18, 2.25, crest) * (1.0 - smoothstep(0.94, 1.0, abs(across)));
 }
 `;
+
+// Foam accumulates on shallow shelves, broken up by the local wave field.
+export const shorelineGLSL = `
+float arcadeShoreline(float depth, float wave, float seconds) {
+  float edge = depth - .032 * sin(2.1 * seconds + wave * 6.28);
+  float wet = smoothstep(.0,.036,depth) * (1.0-smoothstep(.035,.22,edge));
+  return wet * smoothstep(.36,.78,wave);
+}
+`;
