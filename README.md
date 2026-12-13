@@ -344,3 +344,7 @@ Presentation tests use Three.js and canvas doubles to cover texture rebinding, t
 ## Constraints
 
 Do not pin Three.js in this repository. Halo's peer dependency is the shared copy, so a game keeps one Three.js instance. The release order is in `AGENTS.md`: library pull request with the build green, merge, tag, then consumers move their pin.
+
+The gait module also provides `bipedSides(geometry, cutoff)` for foot-aligned human meshes. Pick a cutoff below the crotch. The returned signed array keeps connected boot surfaces together. `walkCycle(pose, distance, seconds, strideLength)` updates swing and signed foot lift on a reusable pose object.
+
+`@rb/arcade/current` exports `currentGLSL`. Include it before the fragment shader main function and call `arcadeCurrent(distanceDownstream, signedBankFraction, elapsedDistance)` to get crest intensity. Banks are at ±1. Use elapsed seconds multiplied by flow speed in channel units per second.

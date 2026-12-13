@@ -1,6 +1,6 @@
 // Classify continuous surfaces once, before animation. Weld duplicated
 // positions at UV seams without modifying the original vertex buffers.
-export function legWeights(geometry, cutoff, { bound = false, tail = false } = {}) {
+function components(geometry, cutoff) {
   const p = geometry.attributes.position;
   const indices = geometry.index?.array;
   if (!(cutoff > 0)) throw new RangeError("Expected a positive leg cutoff");
@@ -32,7 +32,38 @@ export function legWeights(geometry, cutoff, { bound = false, tail = false } = {
     g.z += p.getZ(i);
     g.min = Math.min(g.min, p.getY(i));
   }
-  const legs = [...groups.values()].filter(g => g.min < cutoff * .19);
+  return [...groups.values()];
+}
+
+// Keep each connected boot, trouser leg and lace on one side even across X=0.
+// The cutoff must be below the crotch. Exclude hands dangling alongside the hips.
+export function bipedSides(geometry, cutoff) {
+  const p = geometry.attributes.position;
+  const sides = new Int8Array(p.count);
+  const legs = components(geometry, cutoff).filter(g => g.min < cutoff * .45);
+  for (const group of legs) {
+    const side = group.x < 0 ? -1 : 1;
+    for (const i of group.points) sides[i] = side;
+  }
+  if (!sides.includes(-1) || !sides.includes(1)) throw new Error("[gait] Missing separate feet");
+  return sides;
+}
+
+// Advance by travelled distance. Swing feet clear the ground between heel strikes.
+export function walkCycle(pose, distance, dt, strideLength) {
+  if (!(strideLength > 0)) throw new RangeError("Expected a positive stride");
+  pose.phase = ((pose.phase ?? 0) + distance * 2 * Math.PI / strideLength) % (2 * Math.PI);
+  const moving = distance > 1e-6;
+  pose.amount = (pose.amount ?? 0) + (Number(moving) - (pose.amount ?? 0)) * (1 - Math.exp(-dt * 18));
+  const lift = Math.cos(pose.phase);
+  pose.swing = Math.sin(pose.phase) * pose.amount;
+  pose.lift = lift * Math.abs(lift) * pose.amount;
+  return pose;
+}
+
+export function legWeights(geometry, cutoff, { bound = false, tail = false } = {}) {
+  const p = geometry.attributes.position;
+  const legs = components(geometry, cutoff).filter(g => g.min < cutoff * .19);
   for (const g of legs) {
     g.x /= g.points.length;
     g.z /= g.points.length;
