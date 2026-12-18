@@ -30,6 +30,18 @@ function fakeAdapter(overrides = {}) {
   return adapter;
 }
 
+test('voice pressure rejects lower priority and retires oldest equal voice', async () => {
+  const adapter = fakeAdapter();
+  const audio = createAudio(adapter, { maxVoices: 1 });
+  await audio.play('first', { priority: 2 });
+  await assert.rejects(audio.play('low'), /voice limit/);
+  await audio.play('second', { priority: 2 });
+  assert.equal(adapter.voices.length, 2);
+  assert.equal(adapter.voices[0].disposed, 1);
+  assert.equal(adapter.voices[0].stopped, 1);
+  await audio.dispose();
+});
+
 test('master and voice gains multiply; mute preserves levels for existing and new voices', async () => {
   const adapter = fakeAdapter();
   const audio = createAudio(adapter, { gain: 0.5 });

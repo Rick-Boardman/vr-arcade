@@ -61,6 +61,15 @@ try {
   await frames(page, 8);
   const roadVertices = await page.evaluate(() => globalThis.__arcadeCourse.roadVertices);
   assert.ok(roadVertices > 6, `course ribbon vertices ${roadVertices}`);
+  await page.click("#review summary");
+  await page.fill("#time", "40");
+  await page.click("#branch");
+  assert.equal(await page.getAttribute("#time","max"), "160");
+  await page.fill("#time","160");
+  assert.match(await page.textContent("#score"), /Finished/);
+  await page.click("#original");
+  assert.equal(await page.getAttribute("#time","max"), "100");
+  await page.click("#review summary");
 
   // A pressable panel, so a trigger on it is visible even when a world mesh is nearer.
   await page.evaluate(() => {
