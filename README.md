@@ -79,12 +79,12 @@ async function startEngine() {
 }
 ```
 
-`createAudio(adapter, {gain = 1, muted = false})` returns:
+`createAudio(adapter, {gain = 1, muted = false, maxVoices = Infinity})` returns:
 
 | Method | Contract |
 | --- | --- |
 | `unlock(): Promise<true>` | Calls the adapter immediately in the current gesture. Rejects on refusal (`false`/missing result), synchronous failure, or rejected promise. No automatic retry or cached unlocked flag; call again from a later gesture after suspension. |
-| `play(sound, {loop = false, gain = 1, rate = 1}): Promise<voice>` | Creates and starts a voice immediately, then resolves when start succeeds. `sound` is an opaque game-owned identifier. Every call creates a separate cue/loop; the game decides when to replace one. Playback failures reject, including HTML autoplay refusal after an earlier unlock. |
+| `play(sound, {loop = false, gain = 1, rate = 1, priority = 0}): Promise<voice>` | Creates and starts a voice immediately, then resolves when start succeeds. `sound` is an opaque game-owned identifier. Every call creates a separate cue/loop; the game decides when to replace one. Playback failures reject, including HTML autoplay refusal after an earlier unlock. |
 | `voice.setGain(gain)` | Changes the voice's local gain. |
 | `voice.stop()` | Stops and releases this voice once. Safe after stopAll/disposal. |
 | `setGain(gain)` / `setMuted(boolean)` | Applies master gain/mute to all pending and active voices. Effective gain is `master * local` or zero when muted. New voices inherit the mix; unmuting restores levels. Mute does not stop playback. |
@@ -348,3 +348,70 @@ Do not pin Three.js in this repository. Halo's peer dependency is the shared cop
 The gait module also provides `bipedSides(geometry, cutoff)` for foot-aligned human meshes. Pick a cutoff below the crotch. The returned signed array keeps connected boot surfaces together. `walkCycle(pose, distance, seconds, strideLength)` updates swing and signed foot lift on a reusable pose object.
 
 `@rb/arcade/current` exports `currentGLSL`. Include it before the fragment shader main function and call `arcadeCurrent(distanceDownstream, signedBankFraction, elapsedDistance)` to get crest intensity. Banks are at ±1. Use elapsed seconds multiplied by flow speed in channel units per second.
+
+## Review a simulation
+
+Open Review training lap in examples/course. Move the slider, branch with
+Finish at half speed, then choose Original to compare. The example also shows
+the import map entries for /world and /replay. Map /behavior to src/behavior.js.
+
+```js
+import { createRun, restoreRun } from "@rb/arcade/replay";
+const simulation = {
+  scene: "trial-7", version: "1", initial: { distance: 0 }, hz: 60, every: 120,
+  rules: { progress: { kind: "move", field: "meters", min: 10 } },
+  step(state, throttle, { dt, emit }) {
+    const meters = throttle * dt;
+    emit("move", { meters });
+    return { distance: state.distance + meters };
+  }
+};
+const run = createRun(simulation);
+run.advance(4);
+const saved = run.save();
+const verified = restoreRun(saved, simulation);
+const alternate = verified.branch(0);
+alternate.advance(2);
+```
+
+Use one advance per fixed tick. Put inputs and instructor commands in its
+JSON argument. State must include the random generator state and all memory.
+The step must be pure and synchronous. Increment version for rule or simulation
+changes. Only load trusted, bounded recordings. Inputs, events, scoring rules,
+periodic states and final state stay in memory until the host releases the run.
+Restore replays the inputs and compares events, checkpoints and final state.
+Branch rebuilds the prefix. Both cost time proportional to recording length.
+
+seek(tick) reconstructs state from the preceding checkpoint. review(tick)
+adds events and scores. scoreEvents(events, rules) counts events or sums a
+numeric data field, checking optional inclusive min and max. Pass
+{present(state,tick), start, speed} to run.playback. Call update(seconds),
+pause(), resume() or jump(tick) on the returned player. The host controls
+cameras and persistence. For Halo diagnostics expose a small provider returning
+the tick and current view, omitting sensitive fields.
+
+## World and behavior helpers
+
+- /world courseMap(course, {width,height,padding,heading}) projects XZ to
+  canvas pixels. Heading is radians from -Z toward +X. draw(ctx, markers)
+  takes {distance,lateral,color,radius} entries for competitors or checkpoints.
+- plantCommunity({seed,bounds,count,terrain,preset,spacing}) accepts
+  {minX,maxX,minZ,maxZ}, forest, meadow or verge, and terrain(x,z) returning
+  {y,slope,road,water,building}. Slope is rise/run and clearances are distances.
+  A bounded search may fit fewer trees. plantBatches(plants, viewer,
+  {detail,range}) groups visible transforms by species and detail for instancing.
+- waterSurface({level,amplitude,wavelength,speed,current,capacity}) exposes
+  height(x,z,seconds), disturb(x,z,seconds,strength) for wakes, deform(positions,
+  seconds) for a world-aligned Y-up position attribute and buoyancy({x,y,z,vy},
+  seconds,stiffness,damping) for upward force per probe. Update mesh normals
+  and bounds as needed. Integration and hull response stay game-owned.
+- /behavior decide({sight,avoid,reach,patrol,goals,follow}, observations)
+  returns unit XZ intent or rest, activity, change flag, visible IDs and memory.
+  Pass {self,nearby,needs,interrupt,memory} each tick. Supply XZ waypoints,
+  goals by need, [level,target] needs, a follow ID and nearby {id,x,z,obstacle}.
+  Avoidance takes precedence over interruption, needs, following and patrol.
+- vehicleGuard({maxSpin,maxGain,limit}) returns a check for {speed,spin,
+  previousSpeed,strikes}. Carry strikes forward. The game applies accept,
+  reject or recover and owns its last safe pose.
+- At maxVoices, audio replaces the oldest lowest-priority voice or rejects
+  an incoming sound below that priority. The default remains unlimited.

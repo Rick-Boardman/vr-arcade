@@ -18,17 +18,33 @@
           "@rb/halo": "/node_modules/@rb/halo/src/core.js",
           "@rb/halo/": "/node_modules/@rb/halo/",
           "@rb/halo/curve-surface": "/node_modules/@rb/halo/src/curve-surface.js",
-          "@rb/arcade/course": "/src/course.js"
+          "@rb/arcade/course": "/src/course.js",
+          "@rb/arcade/world": "/src/world.js",
+          "@rb/arcade/replay": "/src/replay.js"
         }
       }
     </script>
     <style>
       html, body { height: 100%; margin: 0; overflow: hidden; background: #10140c; }
       canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      details { position: absolute; right: 1rem; bottom: 1rem; color: white; background: #13232d;
+        padding: .75rem; max-width: calc(100% - 4rem); max-height: 75%; overflow: auto; font: 1rem system-ui; }
+      summary, button { cursor: pointer; padding: .5rem; }
+      #map { width: 14rem; height: auto; max-width: 100%; }
+      input, output { display: block; width: 100%; margin: .5rem 0; }
     </style>
   </head>
   <body>
     <canvas id="c"></canvas>
+    <details id="review">
+      <summary>Review training lap</summary>
+      <canvas id="map" width="224" height="160" aria-label="Track with start and current position"></canvas>
+      <label>Replay tick<input id="time" type="range" min="0" max="100" value="0"></label>
+      <output id="score" aria-live="off"></output>
+      <button id="play">Play</button>
+      <button id="branch">Finish at half speed</button>
+      <button id="original">Original</button>
+    </details>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

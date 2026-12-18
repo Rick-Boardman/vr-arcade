@@ -1,6 +1,6 @@
 // Normalised Y-up geometry. Each spray grows out from a branch tip.
 // Bark and foliage are separate to permit seasonal colour and shadow changes.
-function stream(seed) {
+export function stream(seed) {
   let n=seed>>>0;
   return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
 }

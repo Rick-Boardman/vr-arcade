@@ -31,7 +31,9 @@ function allocationFailed(error, cleanup) {
 }
 
 /** Manage game-owned sounds through an injected adapter. No event listeners are installed. */
-export function createAudio(adapter, { gain = 1, muted = false } = {}) {
+export function createAudio(adapter, { gain = 1, muted = false, maxVoices = Infinity } = {}) {
+  if (maxVoices !== Infinity && (!Number.isSafeInteger(maxVoices) || maxVoices < 1))
+    throw new RangeError('arcade/audio: invalid voice cap');
   let master = gainValue(gain);
   let mute = Boolean(muted);
   let disposed = false;
@@ -75,13 +77,22 @@ export function createAudio(adapter, { gain = 1, muted = false } = {}) {
       mute = Boolean(value);
       updateMix();
     },
-    async play(sound, { loop = false, gain: level = 1, rate = 1 } = {}) {
+    async play(sound, { loop = false, gain: level = 1, rate = 1, priority = 0 } = {}) {
       assertLive();
       gainValue(level);
       if (!Number.isFinite(rate) || rate <= 0) {
         throw new RangeError('arcade/audio: rate must be positive and finite');
       }
-      const entry = { gain: level, voice: null };
+      if (!Number.isFinite(priority)) throw new RangeError('arcade/audio: invalid priority');
+      if (voices.size >= maxVoices) {
+        let victim;
+        for (const active of voices) {
+          if (!victim || active.priority < victim.priority) victim = active;
+        }
+        if (victim.priority > priority) throw new Error('arcade/audio: voice limit');
+        finish(victim, true);
+      }
+      const entry = { gain: level, voice: null, priority };
       entry.voice = adapter.createVoice(sound, {
         loop: Boolean(loop), gain: mix(level), rate,
         // Adapter invokes this only for a natural end, after start() has been called.

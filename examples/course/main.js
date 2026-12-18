@@ -8,6 +8,8 @@ import {
   wireSceneSelection,
 } from "@rb/halo";
 import { buildCourse, buildCourseSurface } from "@rb/arcade/course";
+import { courseMap } from "@rb/arcade/world";
+import { createRun } from "@rb/arcade/replay";
 
 const canvas = document.getElementById("c");
 const course = buildCourse({ seed: 7, kind: "circuit", halfWidth: 7 });
@@ -82,11 +84,66 @@ wireSceneSelection({
   },
 });
 
+const review = document.getElementById("review");
+const time = document.getElementById("time");
+const play = document.getElementById("play");
+const score = document.getElementById("score");
+const map = courseMap(course, {width:224, height:160});
+const pen = document.getElementById("map").getContext("2d");
+const original = createRun({
+  scene:"course-7", version:"1", initial:0, hz:10, every:10,
+  rules:{finish:{kind:"finish",min:1}},
+  step(position, speed, {emit}) {
+    const next = position + speed;
+    if (next >= 200 && position < 200) emit("finish");
+    return next;
+  }
+});
+for (let i=0; i<100; i++) original.advance(2);
+let run, player, running;
+function pause() {
+  running = false;
+  play.textContent = "Play";
+}
+function load(runToShow, start) {
+  pause();
+  run = runToShow;
+  time.max = run.tick;
+  player = run.playback({start, present(position, tick) {
+    time.value = tick;
+    pen.clearRect(0,0,224,160);
+    pen.strokeStyle = "#bed5ed";
+    map.draw(pen, [{distance:0, color:"white", radius:6},
+      {distance:course.length*position/200, color:"#fbab24", radius:4}]);
+    const finished = run.review(tick).scores.finish.pass;
+    score.textContent = (tick/10).toFixed(1)+" s · "+position/2+"%"+(finished ? " · Finished" : "");
+    if (tick===run.tick) pause();
+  }});
+}
+load(original,0);
+time.oninput = () => { pause(); player.jump(time.valueAsNumber); };
+play.onclick = () => {
+  if (running) return pause();
+  if (time.valueAsNumber===run.tick) player.jump(0);
+  player.resume();
+  running = true;
+  play.textContent = "Pause";
+};
+document.getElementById("branch").onclick = () => {
+  const tick = time.valueAsNumber;
+  const fork = run.branch(tick);
+  for (let remaining=200-fork.seek(tick); remaining>0; remaining--) fork.advance(1);
+  load(fork,tick);
+};
+document.getElementById("original").onclick = () => load(original,0);
+review.ontoggle = () => { if (!review.open) pause(); };
+
 startAnimationLoop({
   renderer,
   THREE,
   maxDelta: 0.05,
   onFrame: ({ dt }) => {
+    if (running) player.update(dt);
     renderHudFrame({ renderer, scene, camera, dt, hudSystem, navigation });
   },
 });
