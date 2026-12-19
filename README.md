@@ -63,6 +63,14 @@ the same four functions. Static hosts must serve `src/audio/` alongside
 
 ## Presentation API
 
+`createToolGrip({primary, support, relaxed, profiles})` from `./presentation`
+returns a pose function. Give each named profile a primary socket and optionally
+a support socket, for example `{primary:{at:[0,0,0]},support:{at:[0,.3,0],end:[0,.34,0]}}`.
+Call the function with a profile name and normalized stroke, or null for relaxed
+hands. Socket coordinates are metres relative to the tool root. Optional rotation
+is XYZ radians with an optional Euler order. Parent the root to the camera or
+controller. Games supply the meshes, sockets and action timing.
+
 ```js
 import * as THREE from 'three'; // the game's copy, through Halo's peer dependency
 import { createNameTag, createAppearance, createRemotePresentation } from '@rb/arcade/presentation';
