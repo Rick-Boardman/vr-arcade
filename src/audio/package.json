@@ -1,0 +1,19 @@
+{
+  "name": "@rb/arcade-audio",
+  "version": "0.1.0",
+  "description": "Manage channels, voice limits and playback with Web Audio, HTML media or a custom adapter.",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-arcade.git",
+    "directory": "src/audio"
+  }
+}

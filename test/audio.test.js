@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAudio, createWebAudioAdapter, createHtmlAudioAdapter } from '../src/audio.js';
+import * as integrated from '@rb/arcade/audio';
+import * as standalone from '../src/audio/index.js';
+
+test('standalone and integrated audio share the entire public API', () => {
+  const names = ['createAudio', 'createChannels', 'createHtmlAudioAdapter', 'createWebAudioAdapter'];
+  assert.deepEqual(Object.keys(standalone), names);
+  assert.deepEqual(Object.keys(integrated), names);
+  for (const name of names) assert.equal(integrated[name], standalone[name]);
+});
 
 function deferred() {
   let resolve, reject;
