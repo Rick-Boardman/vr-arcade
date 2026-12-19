@@ -1,0 +1,25 @@
+{
+  "name": "@rb/arcade-simulation",
+  "version": "0.1.0",
+  "description": "Fixed-step simulation, replay, scoring, resource and agent helpers.",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js",
+    "./simulation": "./simulation.js",
+    "./replay": "./replay.js",
+    "./behavior": "./behavior.js",
+    "./progress": "./progress.js",
+    "./cycle": "./cycle.js"
+  },
+  "files": [
+    "*.js",
+    "examples"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-arcade.git",
+    "directory": "src/simulation"
+  }
+}

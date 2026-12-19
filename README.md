@@ -35,7 +35,7 @@ Games own calendar rules, playback speed, colours and effects.
 
 ## Use
 
-Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.19. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
+Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.47. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
 
 ```html
 <script type="importmap">
@@ -349,11 +349,25 @@ The gait module also provides `bipedSides(geometry, cutoff)` for foot-aligned hu
 
 `@rb/arcade/current` exports `currentGLSL`. Include it before the fragment shader main function and call `arcadeCurrent(distanceDownstream, signedBankFraction, elapsedDistance)` to get crest intensity. Banks are at ±1. Use elapsed seconds multiplied by flow speed in channel units per second.
 
+## Run a simulation without Halo
+
+Use the standalone [Arcade Simulation](src/simulation/README.md) archive
+for a worker, agent or Node host. Full Arcade applications can import
+`@rb/arcade/simulation/core` (browser map target `src/simulation/index.js`).
+The existing simulation, behavior, cycle, progress and replay paths remain
+available. The course example loads the combined entry.
+
+Run `npm run pack:deliverable` to create both tarballs and their SHA-256
+manifests under dist. Version the standalone package when its contents change.
+Open the generated `dist/last-stop-cordova.html` directly in a browser to
+compare two simulated trolley stops with an adjustable camera delay. The
+download works offline and requires no installation.
+
 ## Review a simulation
 
 Open Review training lap in examples/course. Move the slider, branch with
 Finish at half speed, then choose Original to compare. The example also shows
-the import map entries for /world and /replay. Map /behavior to src/behavior.js.
+the import map entries for /world and /simulation/core. Map /behavior to src/behavior.js.
 
 ```js
 import { createRun, restoreRun } from "@rb/arcade/replay";

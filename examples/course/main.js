@@ -9,7 +9,7 @@ import {
 } from "@rb/halo";
 import { buildCourse, buildCourseSurface } from "@rb/arcade/course";
 import { courseMap } from "@rb/arcade/world";
-import { createRun } from "@rb/arcade/replay";
+import { createRun } from "@rb/arcade/simulation/core";
 
 const canvas = document.getElementById("c");
 const course = buildCourse({ seed: 7, kind: "circuit", halfWidth: 7 });
