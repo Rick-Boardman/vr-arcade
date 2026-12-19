@@ -56,6 +56,15 @@ page.on("console", (message) => {
 });
 
 try {
+  assert.match((await fetch(origin + "/scripts/look-at-emulated-headset.mjs")).headers.get("content-type"), /javascript/);
+  await page.goto(`${origin}/src/simulation/examples/trolley.html`);
+  assert.equal(await page.textContent("#raw"), "30 cm past stop");
+  await page.locator("#delay").press("Home");
+  assert.equal(await page.textContent("#raw"), "On target");
+  await page.locator("#delay").press("End");
+  assert.equal(await page.textContent("#raw"), "100 cm past stop");
+  assert.equal(await page.textContent("#adjusted"), "On target");
+  console.log("PASS trolley: branch comparison and keyboard delay adjustment");
   await page.goto(`${origin}/examples/course/`);
   await page.waitForFunction(() => globalThis.__arcadeCourse?.hudSystem, null, { timeout: 30000 });
   await frames(page, 8);

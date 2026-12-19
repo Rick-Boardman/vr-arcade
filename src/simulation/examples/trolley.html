@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last stop, Cordova · Arcade Simulation</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#10232e; color:#f6f1df; font:1rem/1.55 system-ui,sans-serif }
+main { margin:5vh auto; width:min(46rem,92%) }
+h1 { font: bold clamp(2rem,6vw,4rem)/1 Georgia,serif; margin:.3em 0 }
+header { color:#92dbca; letter-spacing:.13em; font-weight:700; font-size:.8rem }
+section { background:#f6f1df; color:#162e38; padding:clamp(1rem,4vw,2rem); border-radius:1rem; margin:1.6rem 0 }
+label, h2 { display:flex; justify-content:space-between; gap:.5em; flex-wrap:wrap; font:bold 1rem system-ui }
+input { width:100%; margin:1em 0; accent-color:#11665c; min-height:2rem }
+input:focus-visible { outline:3px solid #11665c; outline-offset:4px }
+h2 { margin:1.5rem 0 0 }
+.track { margin:3.2rem 0 1rem; position:relative; border-block:3px solid; height:15px;
+ background:repeating-linear-gradient(90deg,#83684a 0 4px,transparent 4px 14px) }
+.track::after { content:""; position:absolute; left:62.5%; height:4rem; bottom:-1rem; border-left:2px dashed #142b33 }
+.car { position:absolute; bottom:100%; width:4rem; transform:translateX(-100%); fill:#b44722 }
+#predicted { fill:#147264 }
+p { max-width:65ch }
+small { color:#bfd4da }
+</style>
+<main>
+<header>ARCADE SIMULATION &nbsp; / &nbsp; FIELD NOTES 01</header>
+<h1>Last stop, Cordova</h1>
+<p>A trolley travels at 100 cm per second. Its camera reports where it was a moment ago. How much does that matter when it’s time to brake?</p>
+<section>
+<label for="delay">Camera delay <output id="time" for="delay"></output></label>
+<input id="delay" type="range" min="0" max="10" value="3" step="1">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs><g id="trolley">
+<rect x="3" y="6" width="58" height="27" rx="4"/><path d="M0 4h64v4H0zM12 0h40v5H12z"/>
+<path fill="#fff8db" d="M7 11h9v11H7zm13 0h9v11h-9zm13 0h9v11h-9zm13 0h11v11H46z"/>
+<circle cx="14" cy="34" r="5" fill="#162e38"/><circle cx="50" cy="34" r="5" fill="#162e38"/>
+</g></defs></svg>
+<p>The dashed line marks the stop at 250 cm. Compare the front of each car.</p>
+<h2>Use the camera reading <output id="raw" for="delay"></output></h2>
+<div class="track" aria-hidden="true"><svg class="car" id="delayed" viewBox="0 0 64 40"><use href="#trolley"/></svg></div>
+<h2>Account for the delay <output id="adjusted" for="delay"></output></h2>
+<div class="track" aria-hidden="true"><svg class="car" id="predicted" viewBox="0 0 64 40"><use href="#trolley"/></svg></div>
+</section>
+<p>Both runs share the first second of travel. The second controller adds the distance traveled while the camera report was in transit. Both allow 50 cm for braking.</p>
+<small>This simplified experiment assumes exact measurements, constant approach speed and uniform braking at 100 cm/s². Real hardware has additional sources of error.</small>
+</main>
+<script type="module">
+import { compareStops } from "./trolley.mjs";
+const delay = document.querySelector("#delay");
+function show(id, label, trial) {
+  document.getElementById(id).style.left = trial.state.x / 4 + "%";
+  const error = trial.scores.errorCm.value;
+  document.getElementById(label).textContent = error ? error + " cm past stop" : "On target";
+}
+function update() {
+  const ticks = delay.valueAsNumber;
+  const time = ticks * 100 + " ms";
+  delay.setAttribute("aria-valuetext", time);
+  document.querySelector("#time").textContent = time;
+  const { delayed, predicted } = compareStops(ticks);
+  show("delayed", "raw", delayed);
+  show("predicted", "adjusted", predicted);
+}
+delay.addEventListener("input", update);
+update();
+</script>
+</html>
