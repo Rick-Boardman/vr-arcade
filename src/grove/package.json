@@ -1,0 +1,19 @@
+{
+  "name": "@rb/arcade-grove",
+  "version": "0.1.0",
+  "description": "Generate seeded oak, elm and fir geometry and cutout textures with your Three.js instance.",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rick-Boardman/vr-arcade.git",
+    "directory": "src/grove"
+  }
+}
