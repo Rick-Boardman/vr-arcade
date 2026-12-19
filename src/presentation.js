@@ -6,6 +6,46 @@
 // geometries, materials and characters the game supplies are never disposed
 // here; remote characters are handed back to the game's release hook.
 
+/**
+ * Bind one or two supplied hand meshes to tool-local sockets in metres.
+ * A missing profile releases both hands. Angles use radians and an optional
+ * Euler order. Stroke is normalized and can drive a sliding support hand.
+ * The caller owns geometry and the root transform (camera or controller).
+ */
+export function createToolGrip({primary, support, relaxed = [], profiles}) {
+  if (!primary || !profiles) fail("primary hand and grip profiles required");
+  const axes = ["XYZ","XZY","YXZ","YZX","ZXY","ZYX"];
+  const sockets = new Map();
+  function socket({at, end = at, rotation = [0,0,0], order = "XYZ"}) {
+    for (const vector of [at, end, rotation]) {
+      if (!Array.isArray(vector) || vector.length !== 3 || !vector.every(Number.isFinite))
+        fail("grip vectors need three finite coordinates");
+    }
+    if (!axes.includes(order)) fail("invalid grip rotation order");
+    return (hand, t) => {
+      hand.position.set(at[0]+(end[0]-at[0])*t, at[1]+(end[1]-at[1])*t, at[2]+(end[2]-at[2])*t);
+      hand.rotation.set(...rotation, order);
+    };
+  }
+  for (const [name, profile] of Object.entries(profiles)) {
+    if (!profile.primary || (profile.support && !support)) fail("missing grip or support hand for "+name);
+    sockets.set(name, [socket(profile.primary), profile.support && socket(profile.support)]);
+  }
+  return (name, stroke = 0) => {
+    finite(stroke, "stroke");
+    const pair = sockets.get(name);
+    if (name != null && !pair) fail("unknown grip "+name);
+    const t = Math.max(0, Math.min(1, stroke));
+    primary.visible = !!pair;
+    if (support) support.visible = !!pair?.[1];
+    for (const hand of relaxed) hand.visible = !pair;
+    if (pair) {
+      pair[0](primary, t);
+      pair[1]?.(support, t);
+    }
+  };
+}
+
 const DEFAULT_TAG = Object.freeze({
   height: 0.34,
   fontSize: 72,
