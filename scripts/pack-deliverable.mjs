@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 if (!process.env.npm_execpath) throw new Error("Run npm run pack:deliverable");
 await mkdir("dist", { recursive: true });
-for (const source of [".", "./src/simulation"]) {
+for (const source of [".", "./src/simulation", "./src/audio"]) {
   const [packed] = JSON.parse(execFileSync(process.execPath, [
     process.env.npm_execpath, "pack", source, "--ignore-scripts", "--pack-destination", "dist", "--json"
   ], { encoding: "utf8" }));
