@@ -7,6 +7,7 @@ the subpaths needed by a game. See `test/adventure.test.mjs` for examples.
 
 | Subpath | Contract |
 | --- | --- |
+| `/abilities` | Call `cast(points,cost,targets,{eligible,resists})` on the actor's turn with distinct target objects. Defaults select living targets with no resistance. Commit the returned points and apply effects to affected targets. An empty selection spends nothing. A resisted cast still costs points. See `test/abilities.test.mjs` for a two-point area cast with one survivor resisting. |
 | `/development` | Use `careerOptions` and `retrain` with an actor containing role, stats, age, skills and gear. Training resets level, XP and optional base stats, retains bound equipment and adds taught skills. The host supplies the time unit, milestones for `ageBy` and per-stat policy for `grow`. |
 | `/interaction` | `topics` and `reply` resolve stage-specific conversation options. `exchangeItem` replaces one unbound, unequipped item and records the offer id. `containerStep` supports a single inspection and one final open, disarm or leave decision. Its check returns a finding for inspection and a boolean for disarm. Keep the returned state. A null result means no transition. |
 | `/rules` | Save the unsigned 32-bit `dice(seed).seed` after each action for reproducible rolls. Effects refresh by id and expire when ticked. Supply minimum stats and ascending XP thresholds. |
