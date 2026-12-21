@@ -1,0 +1,30 @@
+// Host stores the secret and supplies checks. Inspecting a hazard cannot
+// be repeated for a second guess. Only a newly resolved action pays out.
+export function containerStep(state,action,check) {
+  if(state.closed||!["inspect","open","disarm","leave"].includes(action)||
+      (action==="inspect"&&Object.hasOwn(state,"finding")))return null;
+  if(action==="inspect")return {...state,finding:check(state.hazard)};
+  if(action==="leave")return {...state,closed:true,opened:false,triggered:false};
+  const safe=!state.hazard||(action==="disarm"&&check(state.hazard)===true);
+  return {...state,closed:true,opened:true,triggered:!safe};
+}
+
+// Topics can have aliases and share a response. Explicit stages prevent
+// a stale choice from another question from committing a transition.
+export function topics(script,stage) {
+  return script.filter(t=>t.stage===stage);
+}
+export function reply(script,stage,keyword) {
+  const match=topics(script,stage).find(t=>t.keyword===keyword);
+  return match ? {stage:match.next??stage,response:match.response} : null;
+}
+
+// Exchange physical instances, preserving other items and their ordering.
+// A previously completed offer cannot be repeated after restoring a save.
+export function exchangeItem(state,offer) {
+  if(!offer.id||state.completed.includes(offer.id))return null;
+  const slot=state.items.findIndex(i=>!i.equipped&&!i.bound&&offer.accept(i));
+  if(slot<0)return null;
+  return {...state,items:state.items.map((i,n)=>n===slot?{...offer.give}:i),
+    completed:[...state.completed,offer.id]};
+}

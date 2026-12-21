@@ -7,6 +7,8 @@ the subpaths needed by a game. See `test/adventure.test.mjs` for examples.
 
 | Subpath | Contract |
 | --- | --- |
+| `/development` | Use `careerOptions` and `retrain` with an actor containing role, stats, age, skills and gear. Training resets level, XP and optional base stats, retains bound equipment and adds taught skills. The host supplies the time unit, milestones for `ageBy` and per-stat policy for `grow`. |
+| `/interaction` | `topics` and `reply` resolve stage-specific conversation options. `exchangeItem` replaces one unbound, unequipped item and records the offer id. `containerStep` supports a single inspection and one final open, disarm or leave decision. Its check returns a finding for inspection and a boolean for disarm. Keep the returned state. A null result means no transition. |
 | `/rules` | Save the unsigned 32-bit `dice(seed).seed` after each action for reproducible rolls. Effects refresh by id and expire when ticked. Supply minimum stats and ascending XP thresholds. |
 | `/party` | Recruit and rotate mutate the formation. Guard applies limited damage to the first conscious ally in the specified width and returns the remainder. Share allocates whole units in order. |
 | `/combat` | Encounter rolls groups. Round validates one command per participating actor, then calls the game resolver in descending speed order with live targets. Ties retain input order. Strike deducts damage after armor and fractional resistance. |
