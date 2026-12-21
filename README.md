@@ -311,3 +311,4 @@ the tick and current view, omitting sensitive fields.
   reject or recover and owns its last safe pose.
 - At maxVoices, audio replaces the oldest lowest-priority voice or rejects
   an incoming sound below that priority. The default remains unlimited.
+`Last Stop Cordova` remains a standalone offline HTML deliverable. On its exact top-level NetCiv HTTPS route only, the vendored Halo 0.3.49 clock records anonymous opens and starts active time on deliberate slider input. No input values are sent.
