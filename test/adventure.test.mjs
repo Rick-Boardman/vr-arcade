@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {dice,attributes,eligible,advanceLevel,applyEffect,tickEffects} from "@rb/arcade/rules";
+import {round,strike,encounter} from "@rb/arcade/combat";
+import {guard,rotate,recruit,share} from "@rb/arcade/party";
+import {barter,equip,consume,identify} from "@rb/arcade/inventory";
+import {trail,traverse} from "@rb/arcade/exploration";
+import {restoreCampaign,openContainer,claim,choices} from "@rb/arcade/campaign";
+
+test("rounds suppress defeated actors and reject invalid plans before mutation",()=>{
+  const a={id:"a",hp:5},b={id:"b",hp:2};
+  const cmds=[{actor:"a",targets:["b"],speed:1},{actor:"b",targets:["a"],speed:2}];
+  assert.throws(()=>round([a,b],[...cmds,cmds[0]],()=>assert.fail()));
+  assert.deepEqual(round([a,b],cmds,(_,c,[t])=>strike(t,6,1)),[5]);
+  assert.equal(b.hp,2);
+  assert.deepEqual(encounter([{id:"bat",count:[2,1],chance:100}],dice(4)),["bat","bat"]);
+});
+test("formation and effect expiry",()=>{
+  const crew=[];
+  for(const hp of [1,4])assert.ok(recruit(crew,{hp},2));
+  assert.ok(!recruit(crew,{},2));
+  assert.equal(guard(crew,3,1),2);
+  assert.equal(guard(crew,3,1),3);
+  rotate(crew);
+  assert.equal(crew[0].hp,4);
+  assert.deepEqual(share(5,crew),[3,2]);
+  const effect={id:"sun",stats:{power:1},turns:1};
+  const active=applyEffect(applyEffect([],effect),effect);
+  assert.ok(eligible(attributes({power:2},active),{power:3}));
+  assert.deepEqual(tickEffects(active),[]);
+  assert.equal(advanceLevel(10,[10,20]),2);
+});
+test("stock is conserved and bound equipment stays put",()=>{
+  assert.equal(barter({coin:4},{},{coin:3},{pear:1}).ok,false);
+  assert.deepEqual(barter({coin:4},{pear:1},{coin:3},{pear:1}).left,{coin:1,pear:1});
+  const pack=[{id:1,slot:"hand",bound:true},{id:2,slot:"hand"},{id:3,charges:1}];
+  const locked=equip(pack,1);
+  assert.equal(equip(locked,2),locked);
+  assert.equal(consume(locked,3).length,2);
+  assert.ok(identify(locked,2)[1].identified);
+});
+test("floor discovery and gated transfers",()=>{
+  const map=trail();
+  assert.ok(map.visit(1,2,3));
+  assert.ok(!map.visit(1,2,3));
+  assert.ok(trail(map.save()).has(1,2,3));
+  const edge=x=>x===1?{to:2,transfer:true}:{to:3};
+  assert.deepEqual(traverse(1,"north",edge,()=>true),[2,3]);
+  assert.equal(traverse(1,"north",edge,e=>e.to!==3),null);
+  assert.throws(()=>traverse(1,"north",()=>({to:1,transfer:true}),()=>true));
+});
+test("dialogue, one-shot traps and replay after save",()=>{
+  const random=dice(7);
+  const start={version:1,stock:{},claimed:[]};
+  const chest={id:"cache",requires:["talk"],trap:true,entries:[{entries:[{id:"gem",amount:[1,3]}]}]};
+  assert.deepEqual(choices([chest],start),[]);
+  const ready=claim(start,{id:"talk"});
+  const {state,triggered}=openContainer(ready,chest,0,random);
+  assert.ok(triggered&&state.stock.gem);
+  const loaded=restoreCampaign(JSON.stringify({...state,seed:random.seed}),1,s=>s.stock.gem>0);
+  assert.equal(openContainer(loaded,chest,0,random).state,loaded);
+  assert.equal(dice(loaded.seed).roll(2,8),random.roll(2,8));
+  assert.throws(()=>restoreCampaign(JSON.stringify(state),2,()=>true));
+});

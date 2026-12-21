@@ -1,5 +1,22 @@
 # @rb/arcade
 
+## Adventure modules
+
+These optional ES modules run independently of the renderer. Import only
+the subpaths needed by a game. See `test/adventure.test.mjs` for examples.
+
+| Subpath | Contract |
+| --- | --- |
+| `/rules` | Save the unsigned 32-bit `dice(seed).seed` after each action for reproducible rolls. Effects refresh by id and expire when ticked. Supply minimum stats and ascending XP thresholds. |
+| `/party` | Recruit and rotate mutate the formation. Guard applies limited damage to the first conscious ally in the specified width and returns the remainder. Share allocates whole units in order. |
+| `/combat` | Encounter rolls groups. Round validates one command per participating actor, then calls the game resolver in descending speed order with live targets. Ties retain input order. Strike deducts damage after armor and fractional resistance. |
+| `/inventory` | Barter returns both new stock records or neither. Equipment, identification and consumable operations return new arrays. Item instance ids must be unique. |
+| `/exploration` | Trail tracks discovered cells by floor. Traverse follows directed edges supplied by the game and checks permissions before returning the path. |
+| `/campaign` | Filter dialogue and objectives by prerequisite ids. Claim costs and rewards once. Open a trapped container using a disarm percentage and a nested loot table. Restore versioned JSON with a game validator. |
+
+Games own character generation, AI, action effects, save storage, balance
+and all narrative content. Random rolls are for simulation only.
+
 `@rb/arcade` is the shared game library for the VR games. It uses Halo (`@rb/halo`). The owner accepted this package name, the folder `nexus/vr/arcade`, and a public GitHub repository `Rick-Boardman/vr-arcade` on 2026-11-11.
 
 ## Grove
