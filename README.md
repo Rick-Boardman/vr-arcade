@@ -1,5 +1,27 @@
 # @rb/arcade
 
+### Revisiting a dungeon (v0.47.0)
+
+What persists when you retreat, take a step and return? Run
+`node --test test/visits.test.mjs` to see a wounded group return once,
+poison tick only on movement and a stale save rejected.
+
+- `./visits` uses caller-owned active and cleared sets and a guards map per visit.
+  Pass connected sites to resumeGroups or clearSites. Use leaveGroups with a
+  recovery callback to clear temporary flags. Copies are shallow per group and
+  member. Keep spendEncounter quotas across visits, separate from the guards.
+- `./effects` periodicEffects accepts events, signed changes and optional
+  durations. Store the returned active effects and handle expired ones locally.
+- `./checkpoints` commitSlot compares the last observed string (null for absent)
+  before writing or deleting. checkpoint tracks auto and manual strings on
+  {key,auto,checkpoint}. False signals a conflict. Reload before continuing.
+  This check does not lock concurrent writers. Games own validation and consent.
+- `./corridor` corridorSvg reads {left,right,front} by distance using open,
+  wall, hidden or door. Set depth for sight range and falloff for distance shading.
+- `./inspection` gridPick uses local SVG coordinates. filterRecords searches a
+  text projection and recordChanges returns structured paths and JSON values.
+  Escape any values before inserting into HTML.
+
 ## Adventure modules
 
 These optional ES modules run independently of the renderer. Import only
