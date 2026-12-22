@@ -6,6 +6,31 @@ export function choices(nodes,state) {
   return nodes.filter(n=>!state.claimed.includes(n.id)&&
     (n.requires||[]).every(id=>state.claimed.includes(id)));
 }
+// Pass only discovered nodes. Sources are direct leads, not a promise
+// that the entire chain can be completed with the current stock.
+export function objectives(nodes,state) {
+  const claimed=new Set(state.claimed),sources=new Map(),ids=new Set();
+  for(const node of nodes){
+    if(!node.id||ids.has(node.id))throw new Error("campaign: missing or duplicate objective id");
+    ids.add(node.id);
+    if(claimed.has(node.id))continue;
+    for(const [key,count] of Object.entries(node.reward||{})){
+      if(!(count>0))continue;
+      if(!sources.has(key))sources.set(key,[]);
+      sources.get(key).push(node.id);
+    }
+  }
+  return nodes.map(node=>{
+    if(claimed.has(node.id))return {node,status:"complete",requires:[],missing:[]};
+    const requires=(node.requires||[]).filter(id=>!claimed.has(id));
+    const result=exchange(state.stock,node.cost||{});
+    const missing=Object.entries(result.missing).map(([key,count])=>({
+      key,count,sources:(sources.get(key)||[]).filter(id=>id!==node.id)
+    }));
+    const status=requires.length||missing.length?"blocked":"ready";
+    return {node,status,requires,missing};
+  });
+}
 export function claim(state,node) {
   if(!node.id||!choices([node],state).length)return state;
   const result=exchange(state.stock,node.cost||{},node.reward||{});

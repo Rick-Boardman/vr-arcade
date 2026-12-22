@@ -26,7 +26,7 @@ opening and discovered identities in the game save so resuming does not reroll t
 | `/combat` | Encounter rolls groups. Round validates one command per participating actor, then calls the game resolver in descending speed order with live targets. Ties retain input order. Strike deducts damage after armor and fractional resistance. |
 | `/inventory` | Barter returns both new stock records or neither. Equipment, identification and consumable operations return new arrays. Item instance ids must be unique. |
 | `/exploration` | Trail tracks discovered cells by floor. Traverse follows directed edges supplied by the game and checks permissions before returning the path. |
-| `/campaign` | Filter dialogue and objectives by prerequisite ids. Claim costs and rewards once. Open a trapped container using a disarm percentage and a nested loot table. Restore versioned JSON with a game validator. |
+| `/campaign` | Filter dialogue by prerequisite ids. Pass discovered nodes with unique ids to `objectives(nodes, state)` to explain ready, blocked and complete steps. Each result includes the node, status, unmet prerequisite ids in `requires` and stock shortfalls in `missing` with key, count and possible source ids. Sources are direct unclaimed leads and may have requirements of their own. Claim costs and rewards once. Open a trapped container using a disarm percentage and a nested loot table. Restore versioned JSON with a game validator. |
 
 Games own character generation, AI, action effects, save storage, balance
 and all narrative content. Random rolls are for simulation only.
