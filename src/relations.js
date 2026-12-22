@@ -1,5 +1,42 @@
 import {integer} from "./checks.js";
 
+// Marching order matters after a rescue or change of allegiance. A neutral
+// recruit can join either side, but a location can explicitly exclude them.
+export function allegiance(actors,neutral){
+  if(neutral==null)throw new TypeError("relations: missing neutral alignment");
+  let side=neutral,leader=null,mixed=false;
+  for(const actor of actors){
+    if(actor.align==null)throw new TypeError("relations: missing alignment");
+    if(actor.align===neutral)continue;
+    if(side!==neutral&&side!==actor.align)mixed=true;
+    side=actor.align;
+    leader=actor;
+  }
+  return {
+    side,leader,mixed,
+    accepts(candidate){
+      if(candidate.align==null)throw new TypeError("relations: missing alignment");
+      return side===neutral||candidate.align===neutral||candidate.align===side;
+    },
+    allows(sides){
+      if(!Array.isArray(sides))throw new TypeError("relations: expected allowed alignments");
+      return sides.includes(side);
+    }
+  };
+}
+
+// Bound the influence separately from the final rate. A game can keep a
+// small chance of reconciliation even at the lowest possible standing.
+export function reputationRate(base,score,{influence=100,min=0,max=100}={}){
+  integer(base,0,100);
+  integer(score,-100,100);
+  integer(influence,0,100);
+  integer(min,0,100);
+  integer(max,min,100);
+  const shift=Math.max(-influence,Math.min(influence,score));
+  return Math.max(min,Math.min(max,base+shift));
+}
+
 // Keep each resident's history in the host save. Shared standing is derived
 // from current membership so changes never require rewriting other records.
 export function relationship({trust=0,hostile=false,credits=[]}={}){
