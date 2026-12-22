@@ -7,6 +7,21 @@ export function saved(draw,sides,minimum,immune=false){
   return immune||drawIndex(draw,sides)>=minimum;
 }
 
+// A zero-based roll plus difficulty must exceed defense to trigger damage.
+export function hazard(draw,{checkSides,difficulty,defense,base=0,count=0,sides=1,immune=false}){
+  integer(checkSides,1);
+  integer(difficulty,0,Number.MAX_SAFE_INTEGER-(checkSides-1));
+  integer(defense,0);
+  integer(base,0);
+  integer(count,0,65535);
+  integer(sides,1);
+  integer(base+count*sides,0);
+  if(immune||drawIndex(draw,checkSides)+difficulty<=defense)return {hit:false,damage:0};
+  let damage=base;
+  for(let i=0;i<count;i++)damage+=1+drawIndex(draw,sides);
+  return {hit:true,damage};
+}
+
 export function condition(current,incoming,priority){
   const before=priority.indexOf(current),after=priority.indexOf(incoming);
   if(before<0||after<0)throw new RangeError("effects: unknown condition");
