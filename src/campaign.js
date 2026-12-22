@@ -1,5 +1,6 @@
 import {exchange} from "./simulation/simulation.js";
-import {integer} from "./checks.js";
+import {drawIndex,integer,percent} from "./checks.js";
+import {share} from "./party.js";
 
 // Copy only portable fields. A new chapter can rebuild equipment, temporary
 // conditions and derived stats independently of the source roster.
@@ -71,24 +72,66 @@ export function claim(state,node) {
   const result=exchange(state.stock,node.cost||{},node.reward||{});
   return result.ok?{...state,stock:result.stock,claimed:[...state.claimed,node.id]}:state;
 }
-export function treasure(entries,random) {
-  const stock={};
+// Resolve a leaf immediately so its dice and any pack changes precede
+// the next entry's chance roll. Nested tables inherit their parent's gate.
+export function drawRewards(entries,random,grant) {
   function visit(list,depth){
     if(depth>16)throw new RangeError("campaign: nested rewards");
     for(const entry of list){
       if(!random.chance(entry.chance??100))continue;
       if(entry.entries)visit(entry.entries,depth+1);
-      else {
-        if(!entry.id)throw new Error("campaign: reward id");
-        const count=random.roll(...entry.amount);
-        const total=(Object.hasOwn(stock,entry.id)?stock[entry.id]:0)+count;
-        if(count<0||!Number.isSafeInteger(total))throw new RangeError("campaign: quantity");
-        Object.defineProperty(stock,entry.id,{value:total,enumerable:true,configurable:true});
-      }
+      else grant(entry);
     }
   }
   visit(entries,0);
+}
+export function treasure(entries,random) {
+  const stock={};
+  drawRewards(entries,random,entry=>{
+    if(!entry.id)throw new Error("campaign: reward id");
+    const count=random.roll(...entry.amount);
+    const total=(Object.hasOwn(stock,entry.id)?stock[entry.id]:0)+count;
+    if(count<0||!Number.isSafeInteger(total))throw new RangeError("campaign: quantity");
+    Object.defineProperty(stock,entry.id,{value:total,enumerable:true,configurable:true});
+  });
   return stock;
+}
+
+// Upgrade a range in fixed strides, then choose a catalog index within it.
+export function rewardIndex(draw,{base,width=1,stride=0,limit=0,chance=0}){
+  integer(base,0);
+  integer(width,1);
+  integer(stride,0);
+  integer(limit,0,10000);
+  integer(chance,0,100);
+  integer(base+stride*limit+(width-1),0);
+  let tier=0;
+  while(tier<limit&&chance&&percent(draw,chance))tier++;
+  return base+stride*tier+drawIndex(draw,width);
+}
+
+// A random starting slot followed by a circular search avoids retry loops.
+export function rewardRecipient(actors,draw,eligible){
+  if(!actors.length)return null;
+  const start=drawIndex(draw,actors.length);
+  for(let i=0;i<actors.length;i++){
+    const actor=actors[(start+i)%actors.length];
+    if(eligible(actor))return actor;
+  }
+  return null;
+}
+
+// Preserve the original split when a wallet cannot hold its entire share.
+export function distribute(total,balances){
+  const amounts=share(total,balances);
+  let unclaimed=0;
+  const next=balances.map((balance,i)=>{
+    const room=Number.MAX_SAFE_INTEGER-integer(balance,0);
+    const credit=Math.min(room,amounts[i]);
+    unclaimed+=amounts[i]-credit;
+    return balance+credit;
+  });
+  return {balances:next,unclaimed};
 }
 export function openContainer(state,node,disarm,random) {
   if(!choices([node],state).length)return {state,triggered:false};

@@ -1,11 +1,14 @@
 // Host stores the secret and supplies checks. Inspecting a hazard cannot
 // be repeated for a second guess. Only a newly resolved action pays out.
-export function containerStep(state,action,check) {
+export function containerStep(state,action,check,{avoid=()=>false}={}) {
   if(state.closed||!["inspect","open","disarm","leave"].includes(action)||
       (action==="inspect"&&Object.hasOwn(state,"finding")))return null;
   if(action==="inspect")return {...state,finding:check(state.hazard)};
   if(action==="leave")return {...state,closed:true,opened:false,triggered:false};
   const safe=!state.hazard||(action==="disarm"&&check(state.hazard)===true);
+  // A failed disarm may be recoverable. Preserve the inspection and
+  // leave the container unresolved, with no trap or payout yet.
+  if(!safe&&action==="disarm"&&avoid(state.hazard))return {...state,closed:false,opened:false,triggered:false};
   return {...state,closed:true,opened:true,triggered:!safe};
 }
 
