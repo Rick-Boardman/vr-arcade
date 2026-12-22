@@ -47,6 +47,17 @@ export function transferFunds(from,to,amount){
   return result.ok?result.stock:null;
 }
 
+// Spend in party order without pooling or partially charging on failure.
+export function chargeParty(balances,price){
+  let due=integer(price,0);
+  const next=balances.map(balance=>{
+    const paid=Math.min(integer(balance,0),due);
+    due-=paid;
+    return balance-paid;
+  });
+  return due?null:next;
+}
+
 export function poolFunds(balances,recipient){
   integer(recipient,0,balances.length-1);
   const next=Array(balances.length).fill(0);

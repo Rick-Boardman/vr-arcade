@@ -19,6 +19,17 @@ export function reply(script,stage,keyword) {
   return match ? {stage:match.next??stage,response:match.response} : null;
 }
 
+// The host supplies the answer check and owns the reward. A hint survives
+// failed attempts and leaving the conversation. Finished challenges cannot pay twice.
+export function challengeStep(state,action,correct){
+  if(state.solved)return null;
+  if(action==="hint")return state.hinted?null:{...state,hinted:true};
+  if(action!=="answer"||typeof correct!=="boolean")return null;
+  const attempts=(state.attempts??0)+1;
+  if(!Number.isSafeInteger(attempts)||attempts<1)throw new RangeError("interaction: attempts");
+  return {...state,attempts,solved:correct,unaided:correct&&!state.hinted};
+}
+
 // Exchange physical instances, preserving other items and their ordering.
 // A previously completed offer cannot be repeated after restoring a save.
 export function exchangeItem(state,offer) {
