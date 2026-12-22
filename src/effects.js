@@ -7,6 +7,55 @@ export function saved(draw,sides,minimum,immune=false){
   return immune||drawIndex(draw,sides)>=minimum;
 }
 
+// Immunity is absolute. Piercing resistance does not skip a separate save.
+// Positive chances consume a draw, including guaranteed resistance.
+export function resists(draw,{immune=false,pierce=false,chance=0,save=0}={}){
+  integer(chance,0,100);
+  integer(save,0,100);
+  if(immune)return true;
+  if(!pierce&&chance>0&&percent(draw,chance))return true;
+  return save>0&&percent(draw,save);
+}
+
+// Apply elemental protection to the dice pool before rolling. A weakness
+// doubles the pool. Opposing traits cancel, and immunity wins over both.
+export function damageDice(count,{immune=false,protectedBy=false,weak=false}={}){
+  integer(count,1);
+  if(immune)return 0;
+  if(Boolean(weak)===Boolean(protectedBy))return count;
+  return weak?integer(count*2,1):Math.floor(count/2)+1;
+}
+
+// Resolve a rolled hit separately from dice modifiers. Each reduction
+// rounds up. A flat ward absorbs what is left after the reductions.
+export function impact(amount,{immune=false,doubles=0,halves=0,ward=0}={}){
+  integer(amount,0);
+  integer(doubles,0,53);
+  integer(halves,0,53);
+  integer(ward,0);
+  if(immune)return 0;
+  const amplified=integer(amount*2**doubles,0);
+  return Math.max(0,Math.ceil(amplified/2**halves)-ward);
+}
+
+// Independent contact effects resolve in declaration order. A ward blocks
+// the effect after its saving throw. In single mode choose one enabled effect.
+export function contactEffects(draw,effects,{single=false,chance=100}={}){
+  integer(chance,0,100);
+  const active=effects.filter(effect=>effect.enabled!==false);
+  for(const effect of active){
+    if(effect.id==null)throw new TypeError("effects: missing contact id");
+    if(effect.minimum!=null){
+      integer(effect.sides,1);
+      integer(effect.minimum,0);
+    }
+  }
+  if(!active.length||!chance||chance<100&&!percent(draw,chance))return [];
+  const chosen=single?[active[drawIndex(draw,active.length)]]:active;
+  return chosen.filter(e=>!(e.minimum!=null&&saved(draw,e.sides,e.minimum))&&!e.warded)
+    .map(e=>e.id);
+}
+
 // A zero-based roll plus difficulty must exceed defense to trigger damage.
 export function hazard(draw,{checkSides,difficulty,defense,base=0,count=0,sides=1,immune=false}){
   integer(checkSides,1);
