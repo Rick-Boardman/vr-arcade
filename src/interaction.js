@@ -1,3 +1,42 @@
+// A handler may return {call:id} to enter a child, false to leave this
+// block, or nothing to continue. Return to the caller even on a failed
+// child condition. Hosts own instructions, effects and transaction scope.
+export function runEvents(start,lookup,execute,{depth=8,budget=4096}={}){
+  if(!Number.isSafeInteger(depth)||depth<0||!Number.isSafeInteger(budget)||budget<1)
+    throw new RangeError("interaction: invalid event limits");
+  const stack=[],active=new Set(),issues=[];
+  let steps=0;
+  function enter(id){
+    const reason=active.has(id)?"cycle":stack.length>depth?"depth":null;
+    const block=reason?null:lookup(id);
+    if(reason||block==null){
+      issues.push({id,reason:reason??"missing"});
+      return;
+    }
+    if(!Array.isArray(block))throw new TypeError("interaction: expected event block");
+    stack.push({id,block,index:0});
+    active.add(id);
+  }
+  enter(start);
+  while(stack.length){
+    const frame=stack.at(-1);
+    if(frame.index===frame.block.length){
+      active.delete(frame.id);
+      stack.pop();
+      continue;
+    }
+    if(steps===budget){
+      issues.push({id:frame.id,reason:"budget"});
+      break;
+    }
+    steps++;
+    const result=execute(frame.block[frame.index++],frame.id);
+    if(result===false)frame.index=frame.block.length;
+    else if(result!=null&&Object.hasOwn(result,"call"))enter(result.call);
+  }
+  return {steps,issues};
+}
+
 // Host stores the secret and supplies checks. Inspecting a hazard cannot
 // be repeated for a second guess. Only a newly resolved action pays out.
 export function containerStep(state,action,check,{avoid=()=>false}={}) {

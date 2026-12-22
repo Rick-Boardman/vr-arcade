@@ -1,5 +1,45 @@
 import {drawIndex,integer,percent} from "./checks.js";
 
+// First matching trigger wins. Each check is [die size, winning face]
+// and every check in the trigger must pass. Empty checks force a trigger.
+export function roaming(draw,triggers){
+  for(const trigger of triggers){
+    if(trigger.enabled===false)continue;
+    if(trigger.checks.every(([size,face])=>{
+      integer(size,1);
+      integer(face,0,size-1);
+      return drawIndex(draw,size)===face;
+    }))return trigger;
+  }
+  return null;
+}
+
+// Select a population band uniformly or climb from the first on a
+// repeated face. The caller can roll its range with campaign.rewardIndex.
+export function populationBand(draw,bands,{advance}={}){
+  integer(bands.length,1);
+  if(!advance)return bands[drawIndex(draw,bands.length)];
+  const [size,face]=advance;
+  integer(size,1);
+  integer(face,0,size-1);
+  let index=0;
+  while(index+1<bands.length&&drawIndex(draw,size)===face)index++;
+  return bands[index];
+}
+
+// Build each group before rolling its call for help. Cyclic alliances
+// are allowed, bounded by the number of groups the battle can hold.
+export function alliedGroups(first,capacity,create,follow){
+  integer(capacity,1,10000);
+  const groups=[];
+  let next=first;
+  while(next!=null&&groups.length<capacity){
+    groups.push(create(next));
+    if(groups.length<capacity)next=follow(next);
+  }
+  return groups;
+}
+
 // Independent chances in priority order, not weights. An unavailable
 // option must not change the random stream for the next decision.
 export function chooseTactic(draw,options){
