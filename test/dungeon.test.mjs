@@ -1,7 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {passage,survey,transfers,reachableCells,warpTarget,revealDoors} from "@rb/arcade/dungeon";
+import {passage,survey,transfers,reachableCells,warpTarget,revealDoors,regionMask} from "@rb/arcade/dungeon";
 import {trail} from "@rb/arcade/exploration";
+
+test("regions follow open outgoing edges within each seed's bounds and snapshot wall changes",()=>{
+  const cells=[{e:"open"},{e:"door"},{e:"open"},{e:"open"},{}];
+  const at=(x,y)=>y===-1?cells[x+1]:null;
+  const seed={x:-1,y:-1,left:-1,bottom:-1,width:4,height:1};
+  const before=regionMask([seed],at);
+  assert.equal(before(0,-1),true);
+  assert.equal(before(1,-1),false);
+  cells[1].e="open";
+  const after=regionMask([seed,{...seed,x:2,left:2,width:1}],at);
+  assert.equal(before(1,-1),false);
+  assert.equal(after(1,-1),true);
+  assert.equal(after(2,-1),true);
+  assert.equal(after(3,-1),false);
+  assert.equal(regionMask([{...seed,x:1}],at)(0,-1),false);
+  assert.equal(regionMask([],at)(0,-1),false);
+  assert.throws(()=>regionMask([{...seed,x:3}],at),RangeError);
+  assert.throws(()=>regionMask([seed],()=>null),RangeError);
+});
 
 test("warps cross excluded cells but land only beyond them on reachable terrain",()=>{
   const cells=[{w:"door",e:"hidden"},{},{w:"wall"},{w:"open"}];

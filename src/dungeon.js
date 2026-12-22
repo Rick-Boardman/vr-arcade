@@ -54,14 +54,14 @@ export function passage(x,y,{dx,dy,wall,back},cellAt,{wrap,kick=false}={}){
 
 // Breadth-first walking order on a finite grid. A legal route can cross
 // cells where landing is forbidden, so filter only after expansion.
-export function reachableCells(x,y,cellAt,{wrap}={}){
+export function reachableCells(x,y,cellAt,{wrap,openOnly=false}={}){
   if(![x,y].every(Number.isSafeInteger))throw new RangeError("dungeon: invalid origin");
   if(!cellAt(x,y))return [];
   const cells=[[x,y]],seen=new Set([x+","+y]);
   for(const [a,b] of cells){
     const cell=cellAt(a,b);
     for(const [dx,dy,side] of [[0,1,"n"],[1,0,"e"],[0,-1,"s"],[-1,0,"w"]]){
-      if(cell[side]!=="open"&&cell[side]!=="door")continue;
+      if(cell[side]!=="open"&&(openOnly||cell[side]!=="door"))continue;
       const [u,v]=neighbor(a,b,dx,dy,wrap),key=u+","+v;
       if(seen.has(key)||!cellAt(u,v))continue;
       seen.add(key);
@@ -69,6 +69,22 @@ export function reachableCells(x,y,cellAt,{wrap}={}){
     }
   }
   return cells;
+}
+
+// Build a snapshot of an environmental layer. Each seed spreads through
+// open edges inside its own rectangle. Overlapping rectangles do not
+// let one seed escape its boundary via a previously visited cell.
+export function regionMask(seeds,cellAt){
+  const covered=new Set();
+  for(const {x,y,left,bottom,width,height} of seeds){
+    if(![x,y,left,bottom,width,height].every(Number.isSafeInteger)||width<1||height<1)
+      throw new RangeError("dungeon: invalid region");
+    const inside=(u,v)=>u>=left&&u-left<width&&v>=bottom&&v-bottom<height;
+    if(!inside(x,y)||!cellAt(x,y))throw new RangeError("dungeon: invalid region seed");
+    const cells=reachableCells(x,y,(u,v)=>inside(u,v)?cellAt(u,v):null,{openOnly:true});
+    for(const [u,v] of cells)covered.add(u+","+v);
+  }
+  return (x,y)=>covered.has(x+","+y);
 }
 
 export function warpTarget(x,y,cellAt,draw,{wrap,allowed=()=>true}={}){
