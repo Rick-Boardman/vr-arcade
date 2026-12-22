@@ -16,8 +16,21 @@ export function roaming(draw,triggers){
 
 // Select a population band uniformly or climb from the first on a
 // repeated face. The caller can roll its range with campaign.rewardIndex.
-export function populationBand(draw,bands,{advance}={}){
+export function populationBand(draw,bands,{advance,portions}={}){
   integer(bands.length,1);
+  if(portions!==undefined){
+    if(advance||!Array.isArray(portions)||portions.length!==bands.length-1)
+      throw new RangeError("encounters: invalid band portions");
+    for(const n of portions)integer(n,0,100);
+    // Spend a single percentile roll from left to right. Earlier bands
+    // take precedence when their portions exhaust the whole distribution.
+    let roll=drawIndex(draw,100);
+    for(let i=0;i<portions.length;i++){
+      if(roll<portions[i])return bands[i];
+      roll-=portions[i];
+    }
+    return bands.at(-1);
+  }
   if(!advance)return bands[drawIndex(draw,bands.length)];
   const [size,face]=advance;
   integer(size,1);

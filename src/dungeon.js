@@ -71,20 +71,32 @@ export function reachableCells(x,y,cellAt,{wrap,openOnly=false}={}){
   return cells;
 }
 
-// Build a snapshot of an environmental layer. Each seed spreads through
-// open edges inside its own rectangle. Overlapping rectangles do not
-// let one seed escape its boundary via a previously visited cell.
+function regionCells({x,y,left,bottom,width,height},cellAt,claimed){
+  if(![x,y,left,bottom,width,height].every(Number.isSafeInteger)||width<1||height<1)
+    throw new RangeError("dungeon: invalid region");
+  const inside=(u,v)=>u>=left&&u-left<width&&v>=bottom&&v-bottom<height;
+  if(!inside(x,y)||!cellAt(x,y))throw new RangeError("dungeon: invalid region seed");
+  return reachableCells(x,y,(u,v)=>inside(u,v)&&!claimed?.has(u+","+v)?cellAt(u,v):null,{openOnly:true});
+}
+
+// Overlapping environmental layers expand independently.
 export function regionMask(seeds,cellAt){
   const covered=new Set();
-  for(const {x,y,left,bottom,width,height} of seeds){
-    if(![x,y,left,bottom,width,height].every(Number.isSafeInteger)||width<1||height<1)
-      throw new RangeError("dungeon: invalid region");
-    const inside=(u,v)=>u>=left&&u-left<width&&v>=bottom&&v-bottom<height;
-    if(!inside(x,y)||!cellAt(x,y))throw new RangeError("dungeon: invalid region seed");
-    const cells=reachableCells(x,y,(u,v)=>inside(u,v)?cellAt(u,v):null,{openOnly:true});
-    for(const [u,v] of cells)covered.add(u+","+v);
+  for(const seed of seeds){
+    for(const [u,v] of regionCells(seed,cellAt))covered.add(u+","+v);
   }
   return (x,y)=>covered.has(x+","+y);
+}
+
+// Room occupation uses the first seed to reach a cell. Later fills stop
+// at claimed cells, even when the first room rolled empty. Persist the
+// seed indexes alongside the same ordered seed list when saving a visit.
+export function regionOwners(seeds,cellAt){
+  const owners=new Map();
+  seeds.forEach((seed,index)=>{
+    for(const [u,v] of regionCells(seed,cellAt,owners))owners.set(u+","+v,index);
+  });
+  return (x,y)=>owners.get(x+","+y);
 }
 
 export function warpTarget(x,y,cellAt,draw,{wrap,allowed=()=>true}={}){
