@@ -5,7 +5,27 @@ import {round,strike,encounter} from "@rb/arcade/combat";
 import {guard,rotate,recruit,share} from "@rb/arcade/party";
 import {barter,equip,consume,identify} from "@rb/arcade/inventory";
 import {trail,traverse} from "@rb/arcade/exploration";
-import {restoreCampaign,openContainer,claim,choices} from "@rb/arcade/campaign";
+import {restoreCampaign,openContainer,claim,choices,objectives} from "@rb/arcade/campaign";
+
+test("objectives explain stock and prerequisites across claims and restores",()=>{
+  const nodes=[
+    {id:"guide",reward:{token:2}},
+    {id:"cache",reward:{token:1}},
+    {id:"gate",requires:["guide"],cost:{token:3},reward:{token:1}}
+  ];
+  const start={stock:{},claimed:[]};
+  const gate=state=>objectives(nodes,state)[2];
+  assert.deepEqual(gate(start),{node:nodes[2],status:"blocked",requires:["guide"],
+    missing:[{key:"token",count:3,sources:["guide","cache"]}]});
+  assert.deepEqual(start,{stock:{},claimed:[]});
+  const next=claim(start,nodes[0]);
+  assert.deepEqual(gate(next).missing,[{key:"token",count:1,sources:["cache"]}]);
+  assert.equal(gate({...start,stock:{token:3}}).status,"blocked");
+  const ready=claim(next,nodes[1]);
+  assert.equal(gate(ready).status,"ready");
+  assert.equal(gate(JSON.parse(JSON.stringify(claim(ready,nodes[2])))).status,"complete");
+  assert.throws(()=>objectives([nodes[0],nodes[0]],start),/duplicate/);
+});
 
 test("rounds suppress defeated actors and reject invalid plans before mutation",()=>{
   const a={id:"a",hp:5},b={id:"b",hp:2};
