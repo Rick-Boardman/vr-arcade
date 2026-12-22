@@ -1,5 +1,17 @@
 import {drawIndex,integer,percent} from "./checks.js";
 
+// Opposed levels drive saves, banishment and social checks. Return the
+// probability separately so the caller can preview it without drawing.
+export function levelOdds(level,opposition,{base=50,step=5,min=0,max=100}={}){
+  integer(level,0);
+  integer(opposition,0);
+  integer(min,0,100);
+  integer(max,min,100);
+  integer(base,Number.MIN_SAFE_INTEGER);
+  integer(step,0);
+  return Math.min(max,Math.max(min,base+step*(level-opposition)));
+}
+
 // A save succeeds on a roll at or above the minimum. Immunity wins outright.
 export function saved(draw,sides,minimum,immune=false){
   integer(sides,1);

@@ -130,6 +130,16 @@ export function survey(history,floor,x,y,radius,cellAt,{wrap}={}){
   return added;
 }
 
+// Preserve source priority when several events occupy a cell. Separate
+// queries can expose a gate without consuming an arrival or a message.
+export function siteEvents(records,x,y,{point=r=>r.world,enabled=()=>true}={}){
+  if(![x,y].every(Number.isSafeInteger))throw new RangeError("dungeon: invalid event location");
+  return records.filter(record=>{
+    const location=point(record);
+    return location?.[0]===x&&location[1]===y&&enabled(record);
+  });
+}
+
 // Evaluate both requirements and the destination against the pre-switch
 // state. The host commits the returned value to the chosen floor.
 export function switchFlag(source,required,expected,target,key,operation){

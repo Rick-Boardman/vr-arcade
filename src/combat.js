@@ -1,3 +1,19 @@
+import {drawIndex,integer} from "./checks.js";
+
+// Each swing rolls for accuracy before consuming its own damage dice.
+// Negative modifiers can reduce the series to zero but never heal a target.
+export function attackSeries(draw,attacks,minimum,roll,sides=20){
+  integer(sides,1);
+  integer(minimum,0,sides);
+  let damage=0,hits=0;
+  for(const attack of attacks){
+    if(drawIndex(draw,sides)<minimum)continue;
+    hits++;
+    damage=integer(damage+roll(attack),Number.MIN_SAFE_INTEGER);
+  }
+  return {hits,damage:Math.max(0,damage)};
+}
+
 // Commands carry stable ids. Resolve against current targets, so an earlier
 // action can eliminate or disable an actor before its scheduled turn.
 export function round(actors,commands,resolve,canAct=a=>a.hp>0) {
