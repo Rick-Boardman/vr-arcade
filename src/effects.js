@@ -1,5 +1,25 @@
 import {drawIndex,integer,percent} from "./checks.js";
 
+// Apply simultaneous pulses before clamping. Expiration events take
+// precedence over ticking, and a final tick still delivers its pulse.
+export function periodicEffects(hp,max,event,effects) {
+  if(!Number.isFinite(hp)||!Number.isFinite(max)||max<0)throw new RangeError("effects: health");
+  const active=[],expired=[];
+  let delta=0;
+  for(const effect of effects){
+    const {on,until=[],turns,change=0}=effect;
+    if(!Array.isArray(on)||!Array.isArray(until)||!Number.isFinite(change)||
+       (turns!==undefined&&(!Number.isSafeInteger(turns)||turns<1)))
+      throw new RangeError("effects: pulse");
+    if(until.includes(event)){expired.push(effect);continue;}
+    if(!on.includes(event)){active.push(effect);continue;}
+    delta+=change;
+    if(turns===1)expired.push(effect);
+    else active.push(turns===undefined?effect:{...effect,turns:turns-1});
+  }
+  return {hp:hp<=0?0:Math.max(0,Math.min(max,hp+delta)),active,expired};
+}
+
 // Opposed levels drive saves, banishment and social checks. Return the
 // probability separately so the caller can preview it without drawing.
 export function levelOdds(level,opposition,{base=50,step=5,min=0,max=100}={}){
