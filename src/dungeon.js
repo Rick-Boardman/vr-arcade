@@ -1,3 +1,32 @@
+import {drawIndex,integer} from "./checks.js";
+
+// Scan forward from each random starting slot. Occupied or ineligible
+// slots are skipped, wrapping once. Sparse maps need no random retries.
+export function seedSites(size,eligible,count,draw){
+  integer(size,1);
+  integer(count,0);
+  const available=new Set();
+  for(const id of eligible)available.add(integer(id,0,size-1));
+  const chosen=[];
+  while(available.size&&chosen.length<count){
+    let id=drawIndex(draw,size);
+    while(!available.has(id))id=(id+1)%size;
+    available.delete(id);
+    chosen.push(id);
+  }
+  return chosen;
+}
+
+// Expand from explicit origins through a bounded set of traversable
+// sites. Origins may themselves lie outside that set (e.g. doorways).
+export function floodSites(origins,allowed,neighbors){
+  const found=new Set(origins);
+  for(const id of found){
+    for(const next of neighbors(id))if(allowed.has(next))found.add(next);
+  }
+  return found;
+}
+
 // Coordinates are world cells. Each side owns its outgoing edge.
 export function neighbor(x,y,dx,dy,wrap){
   if(![x,y,dx,dy].every(Number.isSafeInteger)||Math.abs(dx)+Math.abs(dy)!==1)
