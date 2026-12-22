@@ -5,14 +5,14 @@ import {containerStep,topics,reply,exchangeItem} from "@rb/arcade/interaction";
 
 test("training preserves acquired skills and respects binding and current eligibility",()=>{
   const actor={role:"guard",level:4,xp:15,stats:{speed:6},base:{speed:4},age:30,
-    skills:["spot"],gear:[{equipped:true},{bound:true,equipped:true}]};
+    skills:["spot"],gear:[{equipped:true},{bound:true,equipped:true},{bound:true,equipped:false}]};
   const job={id:"pilot",minimum:{speed:5},teaches:["spot","land"]};
   assert.deepEqual(careerOptions(actor,[job,{id:"guard"},{id:"spy",allowed:()=>false}]),[job]);
   assert.equal(retrain({...actor,stats:{}},job,1),null);
   const next=retrain(actor,job,2);
   assert.deepEqual([next.age,next.level,next.xp,next.stats.speed],[32,1,0,4]);
   assert.deepEqual(next.skills,["spot","land"]);
-  assert.deepEqual(next.gear.map(i=>i.equipped),[false,true]);
+  assert.deepEqual(next.gear.map(i=>i.equipped),[false,true,false]);
   assert.equal(actor.gear[0].equipped,true);
   assert.equal(retrain(next,job,2),null);
 });
