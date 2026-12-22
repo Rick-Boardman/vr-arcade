@@ -6,7 +6,26 @@ import {attackSeries} from "@rb/arcade/combat";
 import {levelOdds} from "@rb/arcade/effects";
 import {damageArea} from "@rb/arcade/abilities";
 import {runEvents} from "@rb/arcade/interaction";
-import {siteEvents} from "@rb/arcade/dungeon";
+import {siteEvents,regionOwners} from "@rb/arcade/dungeon";
+
+test("weighted bands use one percentile roll with a final remainder",()=>{
+  const choose=(value,portions)=>populationBand(size=>{
+    assert.equal(size,100);
+    return value;
+  },["a","b","c"],{portions});
+  assert.deepEqual([0,39,40,69,70,99].map(n=>choose(n,[40,30])),["a","a","b","b","c","c"]);
+  assert.equal(choose(99,[100,100]),"a");
+  assert.equal(choose(0,[0,0]),"c");
+  assert.throws(()=>choose(10,[20]),RangeError);
+  assert.throws(()=>choose(0,[100,-1]),RangeError);
+});
+
+test("the first seed claims an entire room even if its occupancy roll fails",()=>{
+  const cells=[{e:"open"},{w:"open",e:"door"},{w:"open"},{}];
+  const seed=x=>({x,y:0,left:0,bottom:0,width:4,height:1});
+  const owner=regionOwners([seed(0),seed(1),seed(2)],(x,y)=>y===0?cells[x]:null);
+  assert.deepEqual(cells.map((_,x)=>owner(x,0)),[0,0,2,undefined]);
+});
 
 test("roaming skips inactive regions, short circuits and preserves trigger priority",()=>{
   const walk={checks:[[10,1],[5,2]]},room={checks:[[3,0]]},alarm={checks:[]};
