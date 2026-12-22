@@ -63,11 +63,45 @@ export function recognize(observers,groups,draw,score,{slots=groups.length,sides
   return results;
 }
 
+// Freeze participation before reserving actions in roster order. A later
+// join cannot acquire a command until the next planning pass.
+export function planGroups(groups,prepare){
+  const roster=groups.flatMap((group,index)=>group.members.filter(actor=>actor.hp>0)
+    .map((actor,position)=>({group,actor,position,depth:index+1})));
+  if(new Set(roster.map(entry=>entry.actor)).size!==roster.length)
+    throw new Error("encounters: duplicate participant");
+  return roster.map(prepare).filter(turn=>turn!=null);
+}
+
+// Test the original target before committing a special action. A melee
+// fallback redirects into the front rank and checks its defenses again.
+export function planAttack(draw,targets,front,{repelled=()=>false,special=()=>null,hesitation=0}={}){
+  integer(hesitation,0,100);
+  if(!targets.length)return null;
+  const index=drawIndex(draw,targets.length),target=targets[index];
+  if(repelled(target))return {target,kind:"repelled"};
+  const action=special(target);
+  if(action)return {...action,target};
+  if(!front.length||hesitation&&percent(draw,hesitation))return null;
+  const victim=front[index%front.length];
+  return {target:victim,kind:repelled(victim)?"repelled":"melee"};
+}
+
+// Regain just over half of the missing tiers without exceeding the ceiling.
+export function rallyTier(current,ceiling){
+  integer(ceiling,0,10000);
+  integer(current,0,ceiling);
+  return Math.min(ceiling,1+Math.floor((current+ceiling)/2));
+}
+
 // Corpses occupy roster slots for later reward accounting. A live cap is independent.
-export function reinforce(members,create,{capacity,liveLimit=capacity,attempt=()=>true,heard=()=>true}){
+export function reinforcementSpace(members,{capacity,liveLimit=capacity}){
   integer(capacity,1);
   integer(liveLimit,1,capacity);
-  if(members.length>=capacity||members.filter(m=>m.hp>0).length>=liveLimit||!attempt())return "skip";
+  return Math.max(0,Math.min(capacity-members.length,liveLimit-members.filter(m=>m.hp>0).length));
+}
+export function reinforce(members,create,{capacity,liveLimit=capacity,attempt=()=>true,heard=()=>true}){
+  if(!reinforcementSpace(members,{capacity,liveLimit})||!attempt())return "skip";
   if(!heard())return "miss";
   const member=create();
   if(!Number.isFinite(member?.hp)||member.hp<=0||members.includes(member))throw new TypeError("encounters: invalid reinforcement");
