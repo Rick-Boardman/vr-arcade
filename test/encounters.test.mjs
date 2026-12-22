@@ -1,11 +1,43 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {opening,disposition,retreatChance,recognize,reinforce,summon} from "@rb/arcade/encounters";
-import {saved,condition,protection,drainLevels,drainAttribute,deplete} from "@rb/arcade/effects";
+import {saved,condition,protection,drainLevels,drainAttribute,deplete,resists,damageDice,impact,contactEffects} from "@rb/arcade/effects";
 import {dice} from "@rb/arcade/rules";
 
 const draws=(...values)=>()=>values.shift();
 const never=()=>assert.fail("unexpected draw");
+
+test("immunity, resistance and a second save have distinct precedence",()=>{
+  assert.ok(resists(never,{immune:true,pierce:true}));
+  assert.equal(resists(never,{chance:100,pierce:true}),false);
+  assert.ok(resists(draws(39),{chance:40,save:25}));
+  assert.ok(resists(draws(40,24),{chance:40,save:25}));
+  assert.equal(resists(draws(40,25),{chance:40,save:25}),false);
+  assert.ok(resists(draws(0),{chance:40,pierce:true,save:25}));
+  assert.throws(()=>resists(never,{chance:101}),RangeError);
+});
+
+test("dice protections precede rolls and damage modifiers precede flat wards",()=>{
+  assert.equal(damageDice(4,{protectedBy:true}),3);
+  assert.equal(damageDice(3,{protectedBy:true}),2);
+  assert.equal(damageDice(3,{weak:true}),6);
+  assert.equal(damageDice(3,{weak:true,protectedBy:true}),3);
+  assert.equal(damageDice(3,{weak:true,immune:true}),0);
+  assert.equal(impact(5,{doubles:2}),20);
+  assert.equal(impact(17,{halves:2,ward:1}),4);
+  assert.equal(impact(3,{ward:8}),0);
+  assert.equal(impact(5,{immune:true,doubles:1}),0);
+  assert.throws(()=>impact(Number.MAX_SAFE_INTEGER,{doubles:1}),RangeError);
+});
+
+test("contact wards preserve draw order and single-effect attacks pick only enabled entries",()=>{
+  const hits=[{id:"a",minimum:4,sides:20,warded:true},{id:"b",enabled:false},
+    {id:"c",minimum:4,sides:20},{id:"d",minimum:4,sides:20}];
+  assert.deepEqual(contactEffects(draws(0,4,3),hits),["d"]);
+  assert.deepEqual(contactEffects(draws(19,1,2),hits,{single:true,chance:20}),["c"]);
+  assert.deepEqual(contactEffects(draws(20),hits,{single:true,chance:20}),[]);
+  assert.deepEqual(contactEffects(never,[]),[]);
+});
 
 test("a peaceful offer overrides initiative and only eligible actors change sides",()=>{
   const odds={party:10,ambush:20,friendly:30};
