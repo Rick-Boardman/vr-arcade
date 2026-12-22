@@ -1,4 +1,39 @@
 import {exchange} from "./simulation/simulation.js";
+import {integer} from "./checks.js";
+
+// Copy only portable fields. A new chapter can rebuild equipment, temporary
+// conditions and derived stats independently of the source roster.
+export function successor(parent,{stage,origin,fields}) {
+  integer(stage,1);
+  if(typeof origin!=="string"||!origin||typeof parent.name!=="string"||!parent.name||
+     !Array.isArray(fields)||fields.some(k=>typeof k!=="string"||k==="lineage"||!Object.hasOwn(parent,k)))
+    throw new Error("campaign: invalid inheritance");
+  const lineage=parent.lineage??[];
+  if(!Array.isArray(lineage))throw new Error("campaign: invalid lineage");
+  let previous=0;
+  for(const link of lineage){
+    previous=integer(link.stage,previous+1,stage-1);
+    if(typeof link.origin!=="string"||!link.origin||typeof link.name!=="string"||!link.name)
+      throw new Error("campaign: invalid ancestor");
+  }
+  const portable=Object.fromEntries(fields.map(k=>[k,parent[k]]));
+  return structuredClone({...portable,lineage:[...lineage,{stage,origin,name:parent.name}]});
+}
+
+// One ledger per achievement. Roster, party and ledger share actor references.
+// Check the entire batch before changing any actor or recording an award.
+export function awardParty(ledger,recipients,{limit,xp=0}) {
+  integer(limit,1);
+  integer(xp,0);
+  if(!recipients.length||ledger.length+recipients.length>limit||
+     new Set([...ledger,...recipients]).size!==ledger.length+recipients.length)return false;
+  for(const actor of recipients)integer(integer(actor.xp,0)+xp,0);
+  for(const actor of recipients){
+    actor.xp+=xp;
+    ledger.push(actor);
+  }
+  return true;
+}
 
 // Conditions and outcomes belong to the adventure. Choices and rewards
 // share the same claim ledger, including after a save/load boundary.

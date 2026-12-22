@@ -5,7 +5,37 @@ import {round,strike,encounter} from "@rb/arcade/combat";
 import {guard,rotate,recruit,share} from "@rb/arcade/party";
 import {barter,equip,consume,identify} from "@rb/arcade/inventory";
 import {trail,traverse} from "@rb/arcade/exploration";
-import {restoreCampaign,openContainer,claim,choices,objectives} from "@rb/arcade/campaign";
+import {restoreCampaign,openContainer,claim,choices,objectives,successor,awardParty} from "@rb/arcade/campaign";
+
+test("successors preserve ancestry and only inherit selected independent fields",()=>{
+  const hero={name:"Oak",spells:["glow"],pack:["key"],xp:50};
+  const veteran=successor(hero,{stage:1,origin:"ridge",fields:["name","spells","xp"]});
+  veteran.spells.push("mist");
+  veteran.name="Oak II";
+  assert.deepEqual(hero.spells,["glow"]);
+  assert.equal(veteran.pack,undefined);
+  const child=successor(veteran,{stage:2,origin:"vale",fields:["name"]});
+  assert.deepEqual(child.lineage,[{stage:1,origin:"ridge",name:"Oak"},{stage:2,origin:"vale",name:"Oak II"}]);
+  assert.equal(child.xp,undefined);
+  child.lineage[0].name="changed";
+  assert.equal(veteran.lineage[0].name,"Oak");
+  assert.throws(()=>successor(veteran,{stage:1,origin:"ridge",fields:[]}),RangeError);
+  assert.throws(()=>successor(hero,{stage:1,origin:"ridge",fields:["missing"]}),/inheritance/);
+});
+
+test("party awards reject duplicates, excess recipients and overflow before granting XP",()=>{
+  const a={xp:2},b={xp:5},c={xp:Number.MAX_SAFE_INTEGER},ledger=[],rule={limit:2,xp:10};
+  assert.equal(awardParty(ledger,[a,a],rule),false);
+  assert.throws(()=>awardParty(ledger,[a,c],rule),RangeError);
+  assert.deepEqual(ledger,[]);
+  assert.equal(a.xp,2);
+  assert.ok(awardParty(ledger,[a],rule));
+  assert.equal(awardParty(ledger,[a],rule),false);
+  assert.equal(awardParty(ledger,[b,c],rule),false);
+  assert.ok(awardParty(ledger,[b],rule));
+  assert.deepEqual(ledger,[{xp:12},{xp:15}]);
+  assert.equal(ledger[0],a);
+});
 
 test("objectives explain stock and prerequisites across claims and restores",()=>{
   const nodes=[
