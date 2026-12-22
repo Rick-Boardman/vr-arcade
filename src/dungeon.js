@@ -52,6 +52,45 @@ export function passage(x,y,{dx,dy,wall,back},cellAt,{wrap,kick=false}={}){
     kind==="open"||kind==="door"||(kick&&secret)?null:"wall",x:nx,y:ny};
 }
 
+// Breadth-first walking order on a finite grid. A legal route can cross
+// cells where landing is forbidden, so filter only after expansion.
+export function reachableCells(x,y,cellAt,{wrap}={}){
+  if(![x,y].every(Number.isSafeInteger))throw new RangeError("dungeon: invalid origin");
+  if(!cellAt(x,y))return [];
+  const cells=[[x,y]],seen=new Set([x+","+y]);
+  for(const [a,b] of cells){
+    const cell=cellAt(a,b);
+    for(const [dx,dy,side] of [[0,1,"n"],[1,0,"e"],[0,-1,"s"],[-1,0,"w"]]){
+      if(cell[side]!=="open"&&cell[side]!=="door")continue;
+      const [u,v]=neighbor(a,b,dx,dy,wrap),key=u+","+v;
+      if(seen.has(key)||!cellAt(u,v))continue;
+      seen.add(key);
+      cells.push([u,v]);
+    }
+  }
+  return cells;
+}
+
+export function warpTarget(x,y,cellAt,draw,{wrap,allowed=()=>true}={}){
+  const choices=reachableCells(x,y,cellAt,{wrap}).slice(1).filter(([u,v])=>allowed(u,v));
+  return choices.length?choices[drawIndex(draw,choices.length)]:null;
+}
+
+// Replay on a mutable floor after applying switches. Check the whole batch
+// before writing so a stale or forged discovery cannot partially open it.
+export function revealDoors(faces,cellAt){
+  const pending=[],seen=new Set();
+  for(const [x,y,side] of faces){
+    const key=[x,y,side].join(",");
+    if(![x,y].every(Number.isSafeInteger)||!["n","e","s","w"].includes(side)||
+       seen.has(key)||cellAt(x,y)?.[side]!=="hidden")
+      throw new RangeError("dungeon: invalid secret face");
+    seen.add(key);
+    pending.push([cellAt(x,y),side]);
+  }
+  for(const [cell,side] of pending)cell[side]="door";
+}
+
 // Discover connected cells within a walking radius. Solid boundaries may be
 // charted, but visibility never propagates through them or outside the map.
 export function survey(history,floor,x,y,radius,cellAt,{wrap}={}){
