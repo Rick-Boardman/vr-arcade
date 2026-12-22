@@ -75,6 +75,32 @@ export function survey(history,floor,x,y,radius,cellAt,{wrap}={}){
   return added;
 }
 
+// Evaluate both requirements and the destination against the pre-switch
+// state. The host commits the returned value to the chosen floor.
+export function switchFlag(source,required,expected,target,key,operation){
+  if(typeof expected!=="boolean"||!["set","clear","toggle"].includes(operation))
+    throw new TypeError("dungeon: invalid switch");
+  if(!required.every(id=>source.has(id)===expected))return null;
+  return operation==="toggle"?!target.has(key):operation==="set";
+}
+
+// Plan both faces of each passage without changing the base map. Never
+// open a passage into a void, even if the control is on another floor.
+export function passageEdits(x,y,sides,cellAt,{wrap}={}){
+  if(!cellAt(x,y))throw new RangeError("dungeon: missing control destination");
+  const edits=[];
+  const axes={n:[0,1,"s"],e:[1,0,"w"],s:[0,-1,"n"],w:[-1,0,"e"]};
+  for(const [side,kind] of Object.entries(sides)){
+    if(!Object.hasOwn(axes,side)||!["wall","open","door","hidden"].includes(kind))
+      throw new TypeError("dungeon: invalid passage");
+    const [dx,dy,back]=axes[side];
+    const [u,v]=neighbor(x,y,dx,dy,wrap);
+    if(!cellAt(u,v))continue;
+    edits.push([x,y,side,kind],[u,v,back,kind]);
+  }
+  return edits;
+}
+
 // Resolve mandatory transfers before committing a position. A null link
 // ends the route. Games own event payloads, cost and arrival effects.
 export function transfers(start,link,valid,limit=256){
