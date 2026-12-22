@@ -1,5 +1,27 @@
 import {drawIndex,integer,percent} from "./checks.js";
 
+// Independent chances in priority order, not weights. An unavailable
+// option must not change the random stream for the next decision.
+export function chooseTactic(draw,options){
+  for(const option of options){
+    if(option.available===false)continue;
+    const chance=integer(option.chance??100,0,100);
+    if(chance===100||(chance>0&&percent(draw,chance)))return option;
+  }
+  return null;
+}
+
+// A weaker action this turn need not permanently reduce the shared tier.
+// Each use has a separate one-in-decaySides chance to lower the ceiling.
+export function useTier(draw,ceiling,{stepDown=0,decaySides}){
+  integer(ceiling,1,10000);
+  integer(stepDown,0,100);
+  integer(decaySides,1);
+  let tier=ceiling;
+  while(tier>1&&stepDown&&drawIndex(draw,100)>=100-stepDown)tier--;
+  return {tier,remaining:ceiling-Number(drawIndex(draw,decaySides)===0)};
+}
+
 // Surprise is conditional. A peaceful encounter supersedes either initiative result.
 export function opening(draw,{party=0,ambush=0,friendly=0}={}){
   for(const value of [party,ambush,friendly])integer(value,0,100);
