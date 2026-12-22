@@ -5,8 +5,15 @@
 These optional ES modules run independently of the renderer. Import only
 the subpaths needed by a game. See `test/adventure.test.mjs` for examples.
 
+For encounters and effects see `test/encounters.test.mjs`. Supply a zero-based
+`draw(size)` returning an integer below size, for example `size => rng.roll(1,size)-1`
+with `rng = dice(seed)`. Chances are integer percentages. Keep the returned
+opening and discovered identities in the game save so resuming does not reroll them.
+
 | Subpath | Contract |
 | --- | --- |
+| `/encounters` | `opening` tests party surprise, then ambush if needed, then a friendly override. `disposition` proposes alignment changes. `retreatChance` returns a capped percentage. `recognize` pairs observers with newly spotted groups. `reinforce` appends a living member on success. `summon` returns a temporary ally or null when blocked. |
+| `/effects` | `saved` tests a minimum roll or immunity. `condition` keeps the higher priority status. `protection` checks carried bit masks. `drainLevels` and `drainAttribute` return changes for the game to commit. `deplete` mutates one pack slot on success. Its callback returns a replacement, null to consume or undefined to retain an unresolved item. |
 | `/abilities` | Call `cast(points,cost,targets,{eligible,resists})` on the actor's turn with distinct target objects. Defaults select living targets with no resistance. Commit the returned points and apply effects to affected targets. An empty selection spends nothing. A resisted cast still costs points. See `test/abilities.test.mjs` for a two-point area cast with one survivor resisting. |
 | `/development` | Use `careerOptions` and `retrain` with an actor containing role, stats, age, skills and gear. Training resets level, XP and optional base stats, retains bound equipment and adds taught skills. The host supplies the time unit, milestones for `ageBy` and per-stat policy for `grow`. |
 | `/interaction` | `topics` and `reply` resolve stage-specific conversation options. `exchangeItem` replaces one unbound, unequipped item and records the offer id. `containerStep` supports a single inspection and one final open, disarm or leave decision. Its check returns a finding for inspection and a boolean for disarm. Keep the returned state. A null result means no transition. |

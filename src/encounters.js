@@ -1,0 +1,61 @@
+import {drawIndex,integer,percent} from "./checks.js";
+
+// Surprise is conditional. A peaceful encounter supersedes either initiative result.
+export function opening(draw,{party=0,ambush=0,friendly=0}={}){
+  for(const value of [party,ambush,friendly])integer(value,0,100);
+  const surprised=chance=>chance>0&&drawIndex(draw,100)>=100-chance;
+  const first=surprised(party)?"party":surprised(ambush)?"ambush":"normal";
+  return friendly&&percent(draw,friendly)?"friendly":first;
+}
+
+// Return changes without mutating actors. The host can update derived equipment stats.
+export function disposition(actors,draw,{from,to,chance}){
+  integer(chance,0,100);
+  if(from==null||to==null||from===to)throw new TypeError("encounters: invalid disposition");
+  return actors.filter(a=>percent(draw,chance)&&a.align===from).map(actor=>({actor,align:to}));
+}
+
+export function retreatChance(size,{base,smallParty=0,perMissing=0,advantage=0,blocked=false}){
+  integer(size,1);
+  integer(base,0,100);
+  integer(smallParty,0);
+  integer(perMissing,0,100);
+  integer(advantage,0,100);
+  return blocked?0:Math.min(100,base+Math.max(0,smallParty-size)*perMissing+advantage);
+}
+
+// Each observer tests once and looks at one slot. Empty or known slots waste the attempt.
+export function recognize(observers,groups,draw,score,{slots=groups.length,sides=100}={}){
+  if(!groups.some(g=>g.hidden))return [];
+  integer(slots,groups.length);
+  integer(sides,1);
+  const found=new Set(),results=[];
+  for(const observer of observers){
+    const threshold=integer(score(observer),0);
+    if(drawIndex(draw,sides)>=threshold)continue;
+    const group=groups[drawIndex(draw,slots)];
+    if(!group?.hidden||found.has(group))continue;
+    found.add(group);
+    results.push({observer,group});
+  }
+  return results;
+}
+
+// Corpses occupy roster slots for later reward accounting. A live cap is independent.
+export function reinforce(members,create,{capacity,liveLimit=capacity,attempt=()=>true,heard=()=>true}){
+  integer(capacity,1);
+  integer(liveLimit,1,capacity);
+  if(members.length>=capacity||members.filter(m=>m.hp>0).length>=liveLimit||!attempt())return "skip";
+  if(!heard())return "miss";
+  const member=create();
+  if(!Number.isFinite(member?.hp)||member.hp<=0||members.includes(member))throw new TypeError("encounters: invalid reinforcement");
+  members.push(member);
+  return "joined";
+}
+
+// A defeated temporary ally frees its slot. Never consume a roll for a blocked summon.
+export function summon(current,pool,draw,health){
+  if(current?.hp>0||!pool.length)return null;
+  const enemy=pool[drawIndex(draw,pool.length)];
+  return {enemy,hp:integer(health(enemy),1)};
+}
