@@ -13,9 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.63.0)
+### Three Banners (v0.64.0)
 
-Load `campaignArt()` once per game. Pass its result and the district to `drawLandmark(ctx,style,size,art,district)` for faction citadels from population three and district emblems. The 3×2 sheet contains Blender renders of the original Meshy fortress (task 01a2a448-44fc-71a9-9376-a772a3bf67c5, private generation). The meadow was generated locally with FLUX.1 Schnell, seed 732910. Use one `fieldFormation()` per board with borders, district and frame time. `marchPose(unit,time)` returns interpolation, lift and combat pulse. Pass null time for reduced motion. Guard styles use a drawn pike, bow or reinforced shield.
+Pass the game's own image URLs to `campaignArt({citadels, meadow})`. Arcade supplies code only. Each game owns its assets and generation references. Pass its result and the district to `drawLandmark(ctx,style,size,art,district)` for faction citadels from population three and district emblems. Supply a 3×2 sheet of 192px citadel renders. Use one `fieldFormation()` per board with borders, district and frame time. `marchPose(unit,time)` returns interpolation, lift and combat pulse. Pass null time for reduced motion. Guard styles use a drawn pike, bow or reinforced shield.
 
 Use `campaignScore(refresh)` with game-owned assets/score/{hearth,guild,discovery}.mp3. Call sync with the frontier state and document visibility, and toggle directly on a user gesture. No soundtrack is loaded before opt-in. Learn Drill or Guilds, then Engineering or Civics to hear the two changes.
 
