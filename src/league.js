@@ -1,3 +1,4 @@
+import {landView,workOrders,paved} from "./works.js";
 import {rivalReport,terms} from "./rival.js";
 
 const key=p=>p.x+","+p.y;
@@ -31,16 +32,19 @@ export function supply(s,board){
   const mapped=new Set(s.mapped),blocked=new Set(b.posts.filter(p=>p.owner&&p.owner!=="you").map(key));
   const open=p=>mapped.has(key(p))&&!blocked.has(key(p))&&!board.tile(p.x,p.y).water;
   const cities=s.sites.filter(p=>p.city&&open(p));
-  const queue=cities.map(({x,y})=>({x,y,d:0})),connected=new Set(queue.map(key));
+  const queue=cities.map(({x,y})=>({x,y,d:0})),costs=new Map(queue.map(p=>[key(p),0]));
   for(const p of queue){
-    if(p.d===range)continue;
+    if(p.d!==costs.get(key(p))||p.d===range*2)continue;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const next={x:p.x+dx,y:p.y+dy,d:p.d+1};
-      if(!connected.has(key(next))&&open(next)){
-        connected.add(key(next));queue.push(next);
+      const next={x:p.x+dx,y:p.y+dy};
+      if(!open(next))continue;
+      next.d=p.d+(paved(s,next,board.tile(next.x,next.y))?1:2);
+      if(next.d<=range*2&&next.d<(costs.get(key(next))??Infinity)){
+        costs.set(key(next),next.d);queue.push(next);
       }
     }
   }
+  const connected=new Set(costs.keys());
   return {cities,range,connected,posts:b.posts.filter(p=>p.owner==="you"&&connected.has(key(p))).length};
 }
 
@@ -52,7 +56,7 @@ export function leagueView(s,board,visible){
   const town=city?city.city+" · "+(city.focus??"Mixed")+" · Pop "+(city.pop??1)+" · Food "+(city.food??0)+"/4":"Stand on a city to recruit";
   const command=unit?"Co "+(l.selected+1)+" ("+key(unit)+") · "+unit.steps+" moves · "+(net.connected.has(key(unit))?"Supplied":"Cut off"):"No company · Research Drill";
   return {town,command,iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
-    towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
+    land:landView(s,board,net,visible),towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
     routes:[...net.connected].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y};}).filter(p=>visible(p)),
     research:techs.map(([id,,,effect])=>({id,effect})),
     status:city?city.city:post?.pike?"Pike garrison":net.connected.has(key(u))?"Supplied":"Outside supply",
@@ -119,7 +123,7 @@ export function leagueOrders(s,board,offer,site){
     if(!s.mapped.includes(key(p))){offer(id,label,"Survey first");continue;}
     const terrain=board.tile(p.x,p.y);
     const retreat=!net.connected.has(key(unit))&&net.connected.has(key(p));
-    const cost=terrain.rough&&!s.known.includes("Trails")&&!retreat?2:1;
+    const cost=terrain.rough&&!s.known.includes("Trails")&&!retreat&&!paved(s,p,terrain)?2:1;
     const target=b.posts.find(q=>key(q)===key(p)&&q.owner!=="you");
     const enemy=target?.owner==="indigo"?i:target?.owner==="rival"?b:null;
     const attack=target&&net.connected.has(key(unit));
@@ -138,6 +142,7 @@ export function leagueOrders(s,board,offer,site){
         s.prestige+=enemy?2:1;unit.steps=0;b.event="Company took post "+key(p);
       });
   }
+  workOrders(s,board,net,offer);
 }
 
 export function growCities(s,net){

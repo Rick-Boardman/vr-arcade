@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.54.0)
+### Three Banners (v0.55.0)
+
+Can a fifth step stay supplied? Use `pave` on two surveyed tiles along the route. Each road or host bridge costs half a supply step. Check `district.league.land` for surveyed visible cells, current ownership and projected income. Issue `improve` on supplied friendly land. City influence expands at two and four residents. Equally strong claims suspend work until the border moves. Towns develop resources too, so taking a post can transfer production. The board still owns terrain and visibility.
 
 Can you take a post without moving your surveyors? Leave a crew in a city, research Drill, wait two turns and issue `muster`. Use `marchN`, `marchE`, `marchS` or `marchW` on surveyed land, and `cycle` between companies. Read `district.league.town`, `iron` and `command`. The new orders follow Embassies. Existing Three Banners cities start with one resident and no stored food. Earlier single-rival games retain their rules.
 

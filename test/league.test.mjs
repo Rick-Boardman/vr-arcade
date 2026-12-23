@@ -9,6 +9,49 @@ function setup(){
   return {s,board,b:s.borders,go:id=>orderFrontier(s,board,id),tick:()=>advanceFrontier(s,board),
     view:()=>frontierOrders(s,board).district.league};
 }
+test("two road segments bring a fifth tile into supply, including host roads",()=>{
+  const {s,b,go,view,board}=setup();
+  b.posts=[];
+  s.sites.push({x:4,y:4,type:"Lodge",level:1,city:"City 1"});
+  s.mapped.push("5,4","6,4","7,4","8,4","8,5");
+  Object.assign(s.units[0],{x:5,y:4});
+  const connected=()=>view().routes.some(p=>p.y===5);
+  go("pave");assert.equal(connected(),false);
+  assert.equal(go("pave"),"Already paved");
+  board.tile=x=>({name:x===6?"bridge":"plain",rough:x===5});
+  assert.equal(connected(),true);
+  board.tile=x=>({water:x===6});assert.equal(connected(),false);
+  board.visible=()=>false;assert.deepEqual(view().land.cells,[]);
+});
+
+test("growth claims a mine, contested ground suspends output, flooding deactivates it",()=>{
+  const {s,b,go,view,board,tick}=setup();
+  b.posts=[];b.peace=10;b.league.indigo.peace=10;
+  const city={x:4,y:4,type:"Lodge",city:"City 1",level:1,focus:"Farm"};
+  s.sites.push(city);s.mapped.push("4,5","5,5");
+  Object.assign(s.units[0],{x:5,y:5});
+  assert.equal(go("improve"),"Expand your border");
+  tick();tick();go("improve");tick();
+  assert.equal(view().iron,1);
+  b.posts.push({x:7,y:5,owner:"indigo",town:true});
+  assert.match(view().land.description,/Contested/);
+  tick();assert.equal(view().iron,1);
+  b.posts=[];board.tile=(x,y)=>({water:y===5});
+  tick();assert.equal(view().iron,1);
+});
+
+test("a developed enemy town transfers its wheat mill on capture",()=>{
+  const {s,b,go,tick,view}=setup();
+  const post={x:5,y:4,owner:"rival",town:true};
+  b.posts=[post];b.peace=1;
+  s.sites.push({x:4,y:4,type:"Lodge",city:"City 1",level:1});
+  tick();assert.ok(post.improved);
+  go("link");go("E");go("claim");
+  assert.equal(post.owner,"you");
+  assert.match(view().land.income,/Food \+1/);
+  tick();assert.equal(s.sites[0].food,1);
+});
+
 test("a mixed city raises a separate company, respects peace and breaches a fortified border",()=>{
   const {s,b,go,tick,view}=setup();
   s.sites.push({x:4,y:4,type:"Archive",city:"City 1",level:1});
