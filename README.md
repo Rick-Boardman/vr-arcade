@@ -13,6 +13,12 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
+### Border campaigns (v0.51.0)
+
+Call `settleBorders(state, board, seed)` from `@rb/arcade/systems/frontier` after starting or loading a frontier. It preserves existing campaigns and results. The district uses at most 11×11 cells, with up to seven reachable posts. The optional board visibility function filters markers. Without this opt-in the original score clock still applies.
+
+Can diplomacy outrun expansion? On the same seed, try claiming four posts, then try spending the two starting charts on an Archive. Queue two caravans as charts arrive. Sign a four-turn treaty before delivery. A hall halves production time, a flooded site pauses work and a waiting caravan blocks the next job. Orders are rechecked at commit. The rival earns prestige for capturing posts and each operating post each turn, and avoids defended targets. Two troops or one troop plus a fort deter an attack. See `test/borders.test.mjs`.
+
 ### Frontier survey (v0.50.0)
 
 Can two crews save moves by splitting up? Import the functions in `test/frontier.test.mjs` from `@rb/arcade/systems/frontier`. Start on a flat 3×3 board at (1,1). Move east and switch crews. Jade still has two moves. Link before moving instead and both earn survey experience but both pay movement. Call `advanceFrontier` exactly once per host turn and credit its returned lodge supplies. Save the sparse state with the game. Hosts supply tile names, rough and water flags and optional visibility.
