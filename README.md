@@ -9,9 +9,13 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | expedition | visits, checkpoints, corridor, inspection, recovery, dungeon, exploration, encounters, campaign |
 | characters | party, progression, development, abilities, inventory, relations, commerce |
 | encounter | combat, effects, interaction, rules |
-| systems | simulation, simulation/core, replay, world, behavior, progress, cycle, provisions |
+| systems | simulation, simulation/core, replay, world, behavior, progress, cycle, provisions, frontier |
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
+
+### Frontier survey (v0.50.0)
+
+Can two crews save moves by splitting up? Import the functions in `test/frontier.test.mjs` from `@rb/arcade/systems/frontier`. Start on a flat 3×3 board at (1,1). Move east and switch crews. Jade still has two moves. Link before moving instead and both earn survey experience but both pay movement. Call `advanceFrontier` exactly once per host turn and credit its returned lodge supplies. Save the sparse state with the game. Hosts supply tile names, rough and water flags and optional visibility.
 
 ### Forecasting provisions (v0.49.0)
 
