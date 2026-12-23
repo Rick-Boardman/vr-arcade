@@ -1,7 +1,7 @@
 import {resource} from "./works.js";
 // Public diplomatic reports aggregate resources. Only borderView exposes map positions.
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const active=(b,board)=>b.posts.filter(p=>p.owner===(b.id??"rival")&&!board.tile(p.x,p.y).water);
+const active=(b,board)=>b.posts.filter(p=>!p.siege&&p.owner===(b.id??"rival")&&!board.tile(p.x,p.y).water);
 
 export function foundRival(s,board,fresh) {
   const b=s.borders;

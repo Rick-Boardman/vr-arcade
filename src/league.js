@@ -1,3 +1,4 @@
+import {warView,warOrders,hit,wounded,liftSiege,truce} from "./parley.js";
 import {landView,workOrders,paved} from "./works.js";
 import {rivalReport,terms} from "./rival.js";
 
@@ -24,7 +25,7 @@ export function startLeague(b){
 export function indigoState(s) {
   const b=s.borders,i=b.league.indigo;
   return {units:s.units,companies:b.league.companies,known:s.known,prestige:s.prestige,rival:i.score,
-    borders:{...i,id:"indigo",posts:b.posts,center:b.center}};
+    borders:{...i,id:"indigo",posts:b.posts,center:b.center,allied:b.league.allied}};
 }
 
 export function supply(s,board){
@@ -55,7 +56,7 @@ export function leagueView(s,board,visible){
   const army=l.companies??[],unit=army[l.selected??0];
   const town=city?city.city+" · "+(city.focus??"Mixed")+" · Pop "+(city.pop??1)+" · Food "+(city.food??0)+"/4":"Stand on a city to recruit";
   const command=unit?"Co "+(l.selected+1)+" ("+key(unit)+") · "+unit.steps+" moves · "+(net.connected.has(key(unit))?"Supplied":"Cut off"):"No company · Research Drill";
-  return {town,command,iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
+  return {town,command,war:warView(s,board,net),iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
     land:landView(s,board,net,visible),towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
     routes:[...net.connected].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y};}).filter(p=>visible(p)),
     research:techs.map(([id,,,effect])=>({id,effect})),
@@ -90,7 +91,7 @@ export function leagueOrders(s,board,offer,site){
     post.pike?"Already stationed":!l.pikes?"Train a Pike":null),()=>{l.pikes--;post.pike=true;});
   const {price,refusal}=terms(indigoState(s));
   offer("indigo","Indigo pact · "+price,locked||(i.peace?"Pact active":refusal||(s.charts<price?"Need "+price+" charts":null)),()=>{
-    s.charts-=price;i.peace=4;i.realm.timber+=price;
+    s.charts-=price;i.peace=4;i.realm.timber+=price;truce(b,i);
   });
   offer("envoy","Indigo cargo · 1",locked||(!site?.city?"Queue at city":!supplied?"City cut off":
     site.queue?.length>=2?"Queue full":!s.charts?"Need 1 chart":null),()=>{
@@ -129,10 +130,13 @@ export function leagueOrders(s,board,offer,site){
     const attack=target&&net.connected.has(key(unit));
     offer(id,label+(target?" · Take":" · "+cost),locked||(terrain.water?"Flooded":unit.steps<cost?"Need "+cost+" moves":
       army.some(a=>key(a)===key(p))?"Company in position":target&&!attack?"Restore supply":
-      enemy?.peace?"Treaty active":enemy&&target.fort&&!l.sappers?"Train a Sapper":null),()=>{
+      enemy?.peace?"Treaty active":enemy&&wounded(unit)?"Recover first":enemy&&target.fort&&!l.sappers?"Train a Sapper":null),()=>{
         Object.assign(unit,p);unit.steps-=cost;
         if(!target)return;
         if(enemy){
+          if(target.damage!==2)hit(unit);
+          unit.xp=(unit.xp??0)+1;
+          liftSiege(target);
           if(target.fort)l.sappers--;
           enemy.realm.trust=0;enemy.realm.grievance=2;
           if(key(enemy.band)===key(p))enemy.stunned=true;
@@ -143,6 +147,7 @@ export function leagueOrders(s,board,offer,site){
       });
   }
   workOrders(s,board,net,offer);
+  warOrders(s,board,net,offer);
 }
 
 export function growCities(s,net){

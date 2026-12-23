@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.55.0)
+### Three Banners (v0.56.0)
+
+Can a company take a fortified town without a Sapper? Use `district.league.war` for company health, aim and diplomatic status. Fire twice on a visible town in consecutive turns, then march in before it repairs. The new orders follow `improve`. The siege interrupts rival production and prestige. Treaty signatures lift sieges. See the battlefield cases in `test/league.test.mjs` for the order sequence and coalition rules.
 
 Can a fifth step stay supplied? Use `pave` on two surveyed tiles along the route. Each road or host bridge costs half a supply step. Check `district.league.land` for surveyed visible cells, current ownership and projected income. Issue `improve` on supplied friendly land. City influence expands at two and four residents. Equally strong claims suspend work until the border moves. Towns develop resources too, so taking a post can transfer production. The board still owns terrain and visibility.
 

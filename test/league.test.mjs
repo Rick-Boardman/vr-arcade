@@ -9,6 +9,72 @@ function setup(){
   return {s,board,b:s.borders,go:id=>orderFrontier(s,board,id),tick:()=>advanceFrontier(s,board),
     view:()=>frontierOrders(s,board).district.league};
 }
+function battlefield(){
+  const game=setup(),{s,b}=game;
+  s.sites.push({x:4,y:4,type:"Lodge",level:1,city:"City 1"});
+  s.mapped.push("5,4","6,4");
+  b.posts=[{x:6,y:4,owner:"rival",town:true,fort:true}];
+  b.band={x:8,y:8};
+  b.league.indigo.band={x:0,y:0};
+  b.league.indigo.peace=5;
+  const unit={x:4,y:4,steps:2};
+  b.league.companies=[unit];b.league.selected=0;
+  return {...game,unit};
+}
+
+test("fog protects targets, siege stops income and two shots open a supplied assault",()=>{
+  const {s,b,board,unit,go,tick,view}=battlefield();
+  board.visible=()=>false;
+  assert.equal(go("volley"),"No target");
+  assert.doesNotMatch(view().war.aim,/6,4/);
+  board.visible=()=>true;
+  go("volley");
+  assert.equal(unit.hp,3);
+  assert.equal(go("volley"),"Need a move");
+  tick();assert.equal(s.rival,0);
+  go("volley");assert.equal(b.posts[0].fort,false);
+  go("Archer");assert.equal(view().war.range,3);
+  assert.equal(go("Shield"),"Already promoted");
+  tick();go("marchE");go("marchE");
+  assert.equal(b.posts[0].owner,"you");
+  assert.equal(b.posts[0].siege,undefined);
+  assert.equal(unit.hp,3);
+});
+
+test("iron settles a raid, lifts siege and buys a limited trade window",()=>{
+  const {s,b,go,tick}=battlefield();
+  go("volley");b.league.iron=1;
+  assert.equal(go("armistice"),"Need 2 iron");
+  b.league.iron=2;go("armistice");
+  assert.equal(b.posts[0].damage,undefined);
+  assert.equal(b.realm.grievance,0);
+  go("barter");assert.equal(s.charts,0);assert.equal(b.league.iron,1);
+  assert.equal(go("barter"),"Already traded");
+  tick();assert.equal(go("volley"),"Treaty active");
+  assert.equal(b.peace,2);
+});
+
+test("patrol fire wounds, shield blocks once and recovery costs movement",()=>{
+  const {b,unit,go,tick}=battlefield();
+  b.band={x:4,y:5};unit.xp=2;go("Shield");tick();
+  assert.equal(unit.hp,undefined);
+  b.realm.patrol={x:5,y:4};b.realm.grain=12;tick();
+  assert.equal(unit.hp,3);
+  go("recover");assert.equal(unit.hp,4);assert.equal(unit.steps,0);
+});
+
+test("three posts turn rivals into allies until a separate treaty",()=>{
+  const {b,go,tick}=battlefield();
+  b.league.indigo.peace=0;
+  b.posts.push(...[1,2,3].map(x=>({x,y:3,owner:"you"})));
+  b.posts.push({x:8,y:8,owner:"indigo",town:true});
+  tick();assert.equal(b.league.allied,true);
+  assert.equal(b.posts.at(-1).owner,"indigo");
+  b.league.iron=1;go("envoySide");go("armistice");
+  assert.equal(b.league.indigo.peace,3);assert.equal(b.league.allied,false);
+  assert.equal(b.peace,0);
+});
+
 test("two road segments bring a fifth tile into supply, including host roads",()=>{
   const {s,b,go,view,board}=setup();
   b.posts=[];
