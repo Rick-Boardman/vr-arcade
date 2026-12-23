@@ -1,3 +1,4 @@
+import {townOrders,townView,workTown} from "./towns.js";
 import {oceanView,oceanOrders,oceanVictory} from "./ocean.js";
 import {nationView,nationOrders,nationVictory} from "./nation.js";
 import {warView,warOrders,hit,wounded,liftSiege,truce} from "./parley.js";
@@ -58,7 +59,7 @@ export function leagueView(s,board,visible){
   const army=l.companies??[],unit=army[l.selected??0];
   const town=city?city.city+" · "+(city.focus??"Mixed")+" · Pop "+(city.pop??1)+" · Food "+(city.food??0)+"/4":"Stand on a city to recruit";
   const command=unit?"Co "+(l.selected+1)+" ("+key(unit)+") · "+unit.steps+" moves · "+(net.connected.has(key(unit))?"Supplied":"Cut off"):"No company · Research Drill";
-  return {town,command,nation:nationView(s,net),war:warView(s,board,net),iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
+  return {town,command,council:townView(s,net),nation:nationView(s,net),war:warView(s,board,net),iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
     ocean:oceanView(s,net),land:landView(s,board,net,visible),towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
     routes:[...net.connected].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y};}).filter(p=>visible(p)),
     research:techs.map(([id,,,effect])=>({id,effect})),
@@ -115,7 +116,7 @@ export function leagueOrders(s,board,offer,site){
   const army=l.companies??[],unit=army[l.selected??0];
   offer("muster","Raise company",closed||needs("Drill")||((site.pop??1)<2?"Need 2 population":!l.iron?"Need 1 iron":
     army.length>=net.cities.length?"One company per active city":null),()=>{
-      site.pop--;l.iron--;l.selected=army.length;
+      site.pop--;site.jobs?.splice(site.pop);l.iron--;l.selected=army.length;
       army.push({x:u.x,y:u.y,steps:2});l.companies=army;
     });
   offer("cycle","Next company",army.length<2?"Need two companies":null,()=>{l.selected=(l.selected+1)%army.length;});
@@ -152,11 +153,13 @@ export function leagueOrders(s,board,offer,site){
   warOrders(s,board,net,offer);
   nationOrders(s,net,offer,site);
   oceanOrders(s,board,net,site,offer);
+  townOrders(s,net,offer);
 }
 
 export function growCities(s,net){
   const l=s.borders.league;
   for(const city of net.cities){
+    workTown(s,city);
     city.pop??=1;
     city.food=(city.food??0)+(city.focus==="Farm"?3:city.focus==="Forge"?1:2);
     if(city.pop<5&&city.food>=4){city.pop++;city.food-=4;}
