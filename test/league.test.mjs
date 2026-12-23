@@ -1,8 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {campaignScore} from "../src/frontier.js";
+import {campaignScore,fieldFormation,marchPose} from "../src/frontier.js";
 import {frontierMap,wagonPosition,commandGroups} from "../src/frontier.js";
 import {startFrontier,settleBorders,orderFrontier,frontierOrders,advanceFrontier} from "../src/frontier.js";
+
+test("marching keeps its origin through refreshes and respects reduced motion",()=>{
+  const form=fieldFormation(),d={band:{x:2,y:3}};
+  const b={event:"Attack at 3,3 by Copper · Indigo fired at 3,3 · strike at 4,5"};
+  assert.deepEqual(form(b,d,0).slice(1).map(p=>[p.x,p.y]),[[3,3],[4,5]]);
+  d.band.x++;
+  form(b,d,100);
+  const [u]=form(b,d,240);
+  assert.deepEqual(u.step,{x:2,y:3,start:100});
+  assert.equal(marchPose(u,360).f,.5);
+  assert.deepEqual(marchPose(u,null),{f:1,lift:0,pulse:1});
+  assert.deepEqual(form(b,null,500),[]);
+  assert.equal(form(b,d,550)[0].step,undefined);
+  d.band.y+=3;
+  assert.equal(form(b,d,600)[0].step,undefined);
+});
 
 function setup(){
   const board={width:9,height:9,banners:true,rivalEconomy:true,tile:()=>({name:"plain"})};

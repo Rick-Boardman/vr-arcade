@@ -69,6 +69,49 @@ export function wagonPosition(path,time){
   return {a,b,f,x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,reverse:(b.x<a.x||b.y<a.y)!==(t>end)};
 }
 
+// Presentation state lives outside the save. Only animate adjacent steps.
+export function fieldFormation(){
+  let previous=new Map();
+  return (b,d,now)=>{
+    const next=new Map(),units=[];
+    function place(id,p,style,rank,offset){
+      if(!p)return;
+      const old=previous.get(id);
+      let step;
+      if(old){
+        const distance=Math.abs(old.x-p.x)+Math.abs(old.y-p.y);
+        if(distance===1)step={x:old.x,y:old.y,start:now};
+        else if(!distance)step=old.step;
+      }
+      const unit={x:p.x,y:p.y,style:"guard-"+style,rank:rank??"Pike",offset,step};
+      next.set(id,unit);units.push(unit);
+    }
+    if(d){
+      const l=d.league;
+      [d.band,d.rival?.patrol,l?.band,l?.indigo.patrol].forEach((p,i)=>
+        place(i,p,i<2?"rival":"indigo",i%2?"Archer":"Pike",i%2?.27:-.27));
+      b?.league?.companies?.forEach((p,i)=>place(i+4,p,i===b.league.selected?"selected":"company",p.rank,-.25));
+      const seen=new Set();
+      for(const m of (b?.event??"").matchAll(/(?:Attack at |fired at |Company took post |strike at )(\d+),(\d+)/g)){
+        const id=m[1]+","+m[2];
+        if(!seen.has(id))units.push({x:+m[1],y:+m[2],style:"clash",offset:0});
+        seen.add(id);
+      }
+    }
+    previous=next;
+    return units;
+  };
+}
+
+export function marchPose(unit,time){
+  const step=unit.step;
+  const t=step&&time!==null?Math.min(1,Math.max(0,(time-step.start)/520)):1;
+  const f=t*t*(3-2*t);
+  const lift=t===1?0:Math.abs(Math.sin(t*Math.PI*3))*.105;
+  const pulse=unit.style==="clash"&&time!==null?1+.12*Math.sin(time/185):1;
+  return {f,lift,pulse};
+}
+
 // Draw at 128 design units, with the foot of the landmark near (64,110).
 const colors={Hearth:"#267568",Delta:"#137cb0",Flint:"#89482f",Lyra:"#bd4163",rival:"#bb4229",indigo:"#6154af"};
 export function campaignArt(){
@@ -90,8 +133,21 @@ export function drawLandmark(ctx,style,size=1,art,district){
   }
   ctx.save();ctx.lineJoin="round";ctx.strokeStyle=ink;ctx.lineWidth=3;
   ctx.fillStyle="#14223166";ctx.beginPath();ctx.ellipse(64,105,59,14,0,0,Math.PI*2);ctx.fill();
+  if(style==="clash"){
+    shape("#ef4722",[10,24],[44,35],[59,4],[76,37],[119,15],[99,57],[125,76],[84,81],[71,119],[46,86],[5,101],[25,62]);
+    shape(gold,[75,14],[36,67],[60,66],[49,104],[95,48],[70,49]);
+    ctx.restore();return;
+  }
   if(style.startsWith("guard-")){
     const cloth={rival:"#dc4527",indigo:"#8555f5",company:"#209e91",selected:"#ffc23c"}[style.slice(6)];
+    // Two ranks behind the captain. Their helmets stay readable at board scale.
+    for(const x of [21,102]){
+      shape(cloth,[x-12,39],[x+12,39],[x+17,76],[x-17,76]);
+      disc(x,32,16,ink);
+      shape("#94afc7",[x-17,32],[x-13,18],[x,11],[x+13,18],[x+17,32]);
+      rect(x-7,36,14,4,gold);
+    }
+    ctx.translate(10,19);ctx.scale(.83,.83);
     for(const x of [37,69]){
       rect(x,79,18,30,ink);rect(x+3,84,12,15,"#9a5847");
     }
@@ -144,8 +200,21 @@ export function drawLandmark(ctx,style,size=1,art,district){
   }
   if(art&&(size>=3||style==="rival"||style==="indigo")){
     const i=Object.keys(colors).indexOf(style);
-    const span=88+size*8;
+    const span=Math.min(124,88+size*8);
     ctx.drawImage(art.citadels,(i%3)*192,Math.floor(i/3)*192,192,192,64-span/2,115-span,span,span);
+    // A national hall anchors the gateway, with space for the district on the right.
+    if(style==="Delta"){
+      tower(38,102,35,41);
+      for(const y of [52,73])shape(roof,[5,y-6],[22,y-4],[38,y-19],[55,y-4],[71,y-6],[59,y+5],[17,y+5]);
+    }else if(style==="Lyra"||style==="indigo"){
+      tower(36,101,36,42);
+      disc(36,47,21,roof);rect(12,55,48,6,gold);rect(34,15,4,14,ink);disc(36,16,5,gold);
+      if(style==="indigo")tower(18,105,17,29);
+    }else if(style==="Flint"||style==="rival"){
+      tower(35,103,42,style==="Flint"?60:42);
+      rect(18,69,34,5,ink);rect(21,70,28,2,gold);
+      if(style==="rival")tower(60,107,23,30);
+    }else tower(35,103,35,38);
     shape(roof,[63,4],[92,11],[63,19]);rect(61,4,3,24,ink);
   }else{
     const top=54-3*size;
