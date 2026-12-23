@@ -13,6 +13,12 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
+### Three Banners (v0.53.0)
+
+For a new settlement pass both `banners:true` and `rivalEconomy:true` to the frontier board. Existing districts resume unchanged. The optional `district.league` in the order view exposes explored supply tiles, the Indigo council, separate delivery counts and consecutive control turns. The host still owns saves and terrain. Use the order IDs in `test/league.test.mjs`.
+
+Try cutting a surveyed link by flooding it. Disconnected queues wait, posted pikes stop protecting their posts and control progress resets at turn end. Reclaiming dry ground or surveying a detour restores service. A city reaches four cardinal steps, seven with Logistics. The game resolves victories after both nations move.
+
 ### Rival towns (v0.52.0)
 
 Enable `board.rivalEconomy` before calling `settleBorders`. Use true for new games and "legacy" when loading a save. The existing realm, if present, always takes precedence. Old campaigns keep their posts, fixed two-chart treaty and delivery goal. New rivals found a town at a crossroads. Look at `frontierOrders(state,board).district.rival` for the public report and explored patrol. Map positions remain subject to the visibility callback.

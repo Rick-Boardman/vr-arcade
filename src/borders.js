@@ -1,3 +1,4 @@
+import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply} from "./league.js";
 import {foundRival,developRival,rivalReport,terms} from "./rival.js";
 
 // A bounded, seed-stable district on the host's existing terrain.
@@ -43,6 +44,7 @@ export function settleBorders(s,board,seed=0) {
   s.borders={center,posts,band:{x:start.x,y:start.y},peace:0,guards:0,deliveries:0,
     event:"Reach a post to claim it",turn:0};
   if(board.rivalEconomy)foundRival(s,board,board.rivalEconomy!=="legacy");
+  if(board.banners&&s.borders.realm&&!s.borders.realm.legacy)startLeague(s.borders);
 }
 
 function strength(s,p) {
@@ -62,6 +64,7 @@ export function borderView(s,board) {
   const nearest=directions[0];
   const target=nearest?[nearest.x-u.x,nearest.y-u.y].map((v,i)=>v?((i?(v>0?"S":"N"):(v>0?"E":"W"))+Math.abs(v)):"").filter(Boolean).join(" "):"";
   return {posts,band:visible(b.band)?b.band:null,own,enemy,post,rival:rivalReport(s,visible),
+    league:b.league?leagueView(s,board,visible):null,
     hint:post?(post.owner??"Free")+(post.town?" town":" post")+(post.fort?" · fortified":""):target?"Next post "+target:"Explore for posts"};
 }
 
@@ -70,19 +73,24 @@ export function borderOrders(s,board,offer,site) {
   const queue=site?.queue??[];
   const dry=land(board,u);
   const noPost=!post?"Move to a post":!dry?"Post flooded":null;
-  const guard=post?.owner==="rival";
+  const indigo=b.league?.indigo;
+  const guard=post?.owner==="rival"||post?.owner==="indigo";
   const cost=guard?2:1;
   const power=s.linked?2:1;
   const crew=s.linked?s.units:[u];
-  const r=b.realm;
+  const indigoHere=indigo&&(same(u,indigo.band)||(indigo.realm.patrol&&same(u,indigo.realm.patrol)));
+  const opponent=(post?.owner==="indigo"||(!guard&&indigoHere))?indigo:b;
+  const r=opponent.realm;
   const reinforcement=r?.patrol&&same(u,r.patrol);
-  const battle=same(u,b.band)||reinforcement;
-  const needed=(guard||battle?2:1)+Number(!!(guard&&post.fort));
+  const battle=same(u,opponent.band)||reinforcement;
+  const sapper=guard&&post.fort&&b.league?.sappers>0;
+  const needed=(guard||battle?2:1)+Number(!!(guard&&post.fort&&!sapper));
   const locked=s.outcome?"Race finished":null;
   offer("claim",guard?"Assault post":"Claim post",locked||noPost||
-    (post.owner==="you"?"Already held":guard&&b.peace?"Treaty active":
+    (post.owner==="you"?"Already held":guard&&opponent.peace?"Treaty active":
     power+b.guards<needed?(needed===3?"Stockade needs 3 strength":"Join crews or train guard"):
-    battle&&b.peace?"Treaty active":crew.some(p=>p.steps<1)?"Need a move":null),()=>{
+    battle&&opponent.peace?"Treaty active":crew.some(p=>p.steps<1)?"Need a move":null),()=>{
+      if(sapper)b.league.sappers--;
       b.guards-=Math.max(0,needed-power);
       if(guard){
         post.fort=false;delete post.town;
@@ -90,7 +98,7 @@ export function borderOrders(s,board,offer,site) {
       }
       post.owner="you";s.prestige+=cost;
       crew.forEach(p=>p.steps--);
-      if(same(u,b.band))b.stunned=true;
+      if(same(u,opponent.band))opponent.stunned=true;
       if(reinforcement)r.patrol=null;
       b.event=guard?"Garrison defeated":"Post claimed";
     });
@@ -98,55 +106,59 @@ export function borderOrders(s,board,offer,site) {
     (post.owner!=="you"?"Claim it first":post.fort?"Already fortified":!b.guards?"Train a guard":null),()=>{
       b.guards--;post.fort=true;
     });
+  const cutOff=indigo&&site&&!supply(s,board).connected.has(u.x+","+u.y);
   for(const type of ["Guard","Caravan"]){
-    offer(type,type+" · 1 chart",locked||(!site?"Stand on a Lodge or Archive":!dry?"Site flooded":
+    offer(type,indigo&&type==="Caravan"?"Copper cargo · 1":type+" · 1 chart",locked||(!site?"Stand on a Lodge or Archive":!dry?"Site flooded":cutOff?"Connect site to city":
       queue.length>=2?"Queue full":!s.charts?"Need 1 chart":null),()=>{
         s.charts--; (site.queue??=[]).push({type,left:2});
       });
   }
   offer("cancel","Refund last",locked||(!queue.length?"Queue empty":null),()=>{
-    queue.pop();s.charts++;
+    s.charts+=queue.pop().cost??1;
   });
   const {price,refusal}=terms(s);
-  offer("peace","Treaty · "+price,locked||(b.peace?"Treaty active":refusal|| (s.charts<price?"Need "+price+" charts":null)),()=>{
+  offer("peace",(indigo?"Copper pact · ":"Treaty · ")+price,locked||(b.peace?"Treaty active":refusal|| (s.charts<price?"Need "+price+" charts":null)),()=>{
     b.peace=4;s.charts-=price;b.event="Four turns of safe trade";
-    if(r)r.timber+=price;
+    if(b.realm)b.realm.timber+=price;
   });
+  if(indigo)leagueOrders(s,board,offer,site);
 }
 
-function campaign(s,board,second=false,reserved=new Set()) {
+function campaign(s,board,second=false,reserved=new Set(),network=null) {
   const b=s.borders;
-  if(!second&&b.stunned){b.stunned=false;return "Rival regrouping";}
+  const owner=b.id??"rival",name=b.id?"Indigo":b.league?"Copper":"Rival";
+  if(!second&&b.stunned){b.stunned=false;return name+" regrouping";}
   const paths=routes(board,second?b.realm.patrol:b.band,b.center);
   let best,score=-Infinity;
   for(const p of b.posts){
-    if(reserved.has(p)||p.owner==="rival"||!land(board,p)||(b.peace&&p.owner==="you"))continue;
+    if(reserved.has(p)||p.owner===owner||!land(board,p)||(b.peace&&p.owner==="you"))continue;
     const path=at(paths,p);
     if(!path)continue;
-    const defense=strength(s,p);
+    const defense=strength(s,p)+Number(!!(p.pike&&network?.connected.has(p.x+","+p.y)))*2;
     if(defense>=2)continue;
     const scarce=b.realm&&(b.realm.grain<=2?!board.tile(p.x,p.y).rough:board.tile(p.x,p.y).rough);
-    const value=(p.owner==="you"?4:0)-path.distance-defense*2+(scarce?1:0);
+    const value=(p.owner==="you"?4:p.owner?2:0)-path.distance-defense*2+(scarce?1:0);
     if(value>score){best={path,p};score=value;}
   }
-  if(!best)return "Rival holds position";
+  if(!best)return name+" holds position";
   reserved.add(best.p);
   if(best.path.first){
     const step=best.path.first;
     if(second)b.realm.patrol=step;
     else b.band=step;
-    if(same(step,best.p)&&best.p.owner==="you")return "Attack at "+step.x+","+step.y+" next turn";
-    return "Rival marching";
+    if(same(step,best.p)&&best.p.owner==="you")return "Attack at "+step.x+","+step.y+" by "+name;
+    return name+" marching";
   }
   const taken=best.p.owner==="you";
-  best.p.owner="rival";best.p.fort=false;
+  if(best.p.owner!==owner)delete best.p.town;
+  best.p.owner=owner;best.p.fort=false;delete best.p.pike;
   s.rival+=taken?2:1;
-  return taken?"Rival took your post":"Rival claimed a post";
+  return name+(taken?" took your post":" claimed a post");
 }
 
 export function controlVictory(s) {
   const b=s.borders;
-  if(!b||s.outcome)return;
+  if(!b||s.outcome||b.league)return;
   if(b.deliveries>=2&&(!b.realm||b.realm.legacy||s.known.includes("Guilds")))s.outcome="Alliance won";
   else if(b.posts.filter(p=>p.owner==="you").length>=4)s.outcome="Dominion won";
   else if(b.posts.filter(p=>p.owner==="rival").length>=4)s.outcome="Rival dominion";
@@ -157,14 +169,21 @@ export function advanceBorders(s,board) {
   if(!b){s.rival+=2;return;}
   b.turn++;
   const news=[];
+  const i=b.league?.indigo;
+  const network=i?supply(s,board):null;
   for(const site of s.sites){
     const job=site.queue?.[0];
     if(!job||!land(board,site))continue;
+    if(i&&!network.connected.has(site.x+","+site.y)){news.push("Queue needs city supply");continue;}
     job.left=Math.max(0,job.left-site.level);
     if(job.left)continue;
     if(job.type==="Caravan"&&!b.peace){news.push("Caravan needs treaty");continue;}
+    if(job.type==="Envoy"&&!i.peace){news.push("Cargo needs Indigo pact");continue;}
     site.queue.shift();
     if(job.type==="Guard"){b.guards++;news.push("Guard ready");}
+    else if(job.type==="Pike"){b.league.pikes++;news.push("Pike ready");}
+    else if(job.type==="Sapper"){b.league.sappers++;news.push("Sapper ready");}
+    else if(job.type==="Envoy"){i.deliveries++;i.score++;i.realm.trust++;i.realm.grain+=2;news.push("Indigo delivery");}
     else{
       b.deliveries++;s.rival++;news.push("Caravan delivered");
       if(b.realm){b.realm.trust++;b.realm.grain+=2;}
@@ -175,8 +194,19 @@ export function advanceBorders(s,board) {
     s.rival+=b.posts.filter(p=>p.owner==="rival"&&land(board,p)).length;
     developRival(s,board);
     const reserved=new Set();
-    news.push(campaign(s,board,false,reserved));
-    if(b.realm?.patrol)news.push(campaign(s,board,true,reserved));
+    news.push(campaign(s,board,false,reserved,network));
+    if(b.realm?.patrol)news.push(campaign(s,board,true,reserved,network));
+    if(i){
+      const state=indigoState(s),targets=new Set();
+      state.rival+=b.posts.filter(p=>p.owner==="indigo"&&land(board,p)).length;
+      developRival(state,board);
+      const updated=supply(s,board);
+      news.push(campaign(state,board,false,targets,updated));
+      if(i.realm.patrol)news.push(campaign(state,board,true,targets,updated));
+      i.score=state.rival;i.band=state.borders.band;i.stunned=!!state.borders.stunned;
+      if(i.peace)i.peace--;
+      leagueVictory(s,board);
+    }
   }
   if(b.peace)b.peace--;
   b.event=[...new Set(news)].join(" · ");

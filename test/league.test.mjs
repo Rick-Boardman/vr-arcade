@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {startFrontier,settleBorders,orderFrontier,frontierOrders,advanceFrontier} from "../src/frontier.js";
+
+function setup(){
+  const board={width:9,height:9,banners:true,rivalEconomy:true,tile:()=>({name:"plain"})};
+  const s=startFrontier(4,4);
+  settleBorders(s,board,31);
+  return {s,board,b:s.borders,go:id=>orderFrontier(s,board,id),tick:()=>advanceFrontier(s,board),
+    view:()=>frontierOrders(s,board).district.league};
+}
+test("two capitals, separate treaties and treasuries, stable saves and hidden positions",()=>{
+  const {s,b,board,go,tick,view}=setup();
+  assert.equal(new Set(b.posts.filter(p=>p.town).map(p=>p.owner)).size,2);
+  go("indigo");assert.equal(b.peace,0);assert.equal(b.league.indigo.peace,4);
+  tick();tick();
+  assert.ok(b.realm.patrol);assert.equal(b.league.indigo.realm.patrol,null);
+  board.visible=()=>false;
+  assert.equal(view().band,null);assert.equal(view().indigo.patrol,null);
+  const copy=JSON.parse(JSON.stringify(s));
+  settleBorders(copy,board,11);advanceFrontier(copy,board);tick();
+  assert.deepEqual(copy,s);
+});
+test("city founding, extended surveyed routes and suspended production",()=>{
+  const {s,b,board,go,tick,view}=setup();
+  b.posts=[];s.charts=45;
+  go("Archive");assert.match(go("city"),/Masonry/);
+  go("Masonry");go("city");assert.equal(view().towns,1);
+  s.mapped.push("5,4","6,4","7,4","8,4","8,5");
+  const remote={x:8,y:5,type:"Lodge",level:1,queue:[{type:"Guard",left:2}]};
+  s.sites.push(remote);
+  tick();assert.equal(remote.queue[0].left,2);
+  go("Trails");go("Logistics");tick();assert.equal(remote.queue[0].left,1);
+  board.tile=x=>({water:x===6});tick();assert.equal(b.guards,0);
+  board.tile=()=>({});tick();assert.equal(b.guards,1);
+  b.posts.push({x:6,y:4,owner:"rival"});
+  assert.equal(view().routes.some(p=>p.x===8),false);
+});
+test("pikes defend, sappers break forts, cancellation refunds full cost",()=>{
+  const {s,b,go,tick}=setup();
+  s.charts=30;b.posts=[];
+  for(const id of ["Masonry","Archive","city","Drill","Pike","Trails","Logistics","Engineering","Sapper"])go(id);
+  const prior=s.charts;go("cancel");assert.equal(s.charts,prior+2);go("Sapper");
+  tick();tick();tick();tick();
+  assert.equal(b.league.pikes,1);assert.equal(b.league.sappers,1);
+  b.posts=[{x:4,y:4,owner:"you"},{x:5,y:4,owner:"indigo",fort:true}];
+  go("garrison");assert.equal(b.posts[0].pike,true);
+  go("link");go("E");go("claim");
+  assert.equal(b.posts[1].owner,"you");assert.equal(b.league.sappers,0);
+  assert.equal(b.league.indigo.realm.grievance,2);assert.equal(b.realm.grievance,0);
+  b.band={x:4,y:4};tick();assert.equal(b.posts[0].owner,"you");
+});
+test("four connected posts require three uninterrupted end turns",()=>{
+  const {b,s,board,go,tick}=setup();
+  s.charts=20;go("Masonry");go("Lodge");go("city");
+  b.posts=[3,4,5,6].map(x=>({x,y:4,owner:"you",pike:true}));
+  s.mapped.push("3,4","5,4","6,4");
+  b.peace=b.league.indigo.peace=10;
+  tick();tick();assert.equal(s.outcome,null);
+  board.tile=x=>({water:x===5});tick();assert.equal(b.league.hold,0);
+  board.tile=()=>({});tick();tick();tick();assert.equal(s.outcome,"Dominion won");
+});
+test("both diplomatic missions and Embassies required, prestige needs Civics",()=>{
+  const {s,b,go,tick}=setup();s.charts=90;
+  go("Archive");go("Masonry");go("city");go("Trails");go("Guilds");go("Civics");go("Sailing");
+  go("peace");go("indigo");
+  go("envoy");go("Caravan");tick();tick();tick();tick();
+  assert.equal(b.league.indigo.deliveries,1);assert.equal(b.deliveries,1);
+  b.deliveries=2;go("Embassies");tick();assert.equal(s.outcome,null);
+  b.league.indigo.deliveries++;tick();assert.equal(s.outcome,"Alliance won");
+  const other=setup();other.s.prestige=60;other.tick();assert.equal(other.s.outcome,null);
+  other.s.sites.push({x:4,y:4,level:1,type:"Archive",city:"City 1"});
+  other.s.known.push("Civics");other.tick();assert.equal(other.s.outcome,"Charter won");
+});

@@ -60,7 +60,8 @@ function choices(s, board) {
     });
   }
   const price=(site?3:2)-Number(party.some(p=>p.rank==="Mason"));
-  const blocked=here.water?"Build on land":party.some(p=>!p.steps)?"Need one move":
+  const occupied=s.borders?.league&&s.borders.posts.some(p=>p.x===u.x&&p.y===u.y&&p.owner&&p.owner!=="you");
+  const blocked=occupied?"Capture this post":here.water?"Build on land":party.some(p=>!p.steps)?"Need one move":
     s.charts<price?"Need "+price+" charts":null;
   for(const type of ["Lodge","Archive"]) {
     offer(type,type+" · "+price,site?"Site occupied":blocked,()=>{
@@ -101,6 +102,7 @@ export function orderFrontier(s,board,id) {
 }
 
 function decide(s) {
+  if(s.borders?.league)return;
   controlVictory(s);
   if(!s.outcome && (s.prestige>=24||s.rival>=24))
     s.outcome=s.prestige>=24?"Charter won":"Rival won";
@@ -110,6 +112,8 @@ export function advanceFrontier(s,board) {
   let supplies=0;
   for(const site of s.sites) {
     if(board.tile(site.x,site.y).water)continue;
+    if(s.borders?.league&&s.borders.posts.some(p=>p.x===site.x&&p.y===site.y&&p.owner&&p.owner!=="you"))continue;
+    if(site.city)s.charts++;
     if(site.type==="Archive")s.charts+=site.level;
     else supplies+=site.level;
   }
