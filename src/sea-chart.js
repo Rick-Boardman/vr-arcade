@@ -53,8 +53,10 @@ export function drawSeaChart(ctx,sea,left,top,width,height){
     if(p.name||p.fort){
       const name=p.fort??(p.name+(p.ally?" "+p.ally:""));
       const span=name.length*.34+.4,center=Math.min(21-span/2,Math.max(span/2,p.x+.5));
-      fill("#0b2538",center-span/2,p.y-.64,span,.68);
-      text(name,center,p.y-.13,.49,gold);
+      const row=p.fort?p.y-.8:p.y;
+      if(p.fort)line([[center,row],[center,p.y+.15]],gold,.045);
+      fill("#0b2538",center-span/2,row-.64,span,.68);
+      text(name,center,row-.13,.49,gold);
     }
   }
   const [[sx,sy]]=path([sea.ship]);
