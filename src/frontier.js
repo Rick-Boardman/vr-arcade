@@ -1,3 +1,4 @@
+export {drawSeaChart} from "./sea-chart.js";
 import {paved} from "./works.js";
 import {borderOrders,borderView,advanceBorders,controlVictory} from "./borders.js";
 export {settleBorders} from "./borders.js";

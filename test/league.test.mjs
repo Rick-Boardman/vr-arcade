@@ -64,6 +64,56 @@ test("culture extends city reach and requires an operating Theatre for victory",
   board.tile=()=>({});tick();assert.equal(s.outcome,"Culture won");
 });
 
+function shipyard(seed=31){
+  const game=capital(),{s,b,board,go}=game;
+  board.oceanSeed=seed;b.league.iron=3;
+  for(const id of ["Trails","Sailing","Guilds"])go(id);
+  return game;
+}
+test("every sampled sea has a navigable approach to all three ports and two city sites",()=>{
+  const layouts=new Set();
+  for(let seed=0;seed<32;seed++){
+    const {s,view,tick,go}=shipyard(seed);
+    for(const id of "launch sailE sailE sailE sailE next route sailE sailE colony next sailE sailE sailE sailE next sailS sailS route sailN next sailN sailE sailE colony next sailE sailE sailE sailN next sailN route next".split(" "))id==="next"?tick():go(id);
+    assert.equal(s.outcome,"Maritime won");
+    assert.equal(view().ocean.lanes.length,3);
+    layouts.add(view().ocean.cells.map(p=>p.biome).join());
+  }
+  assert.ok(layouts.size>24);
+});
+test("ship fog, movement and routes persist, a flooded home suspends shipments",()=>{
+  const {s,board,go,tick,view}=shipyard();
+  go("launch");const initial=view().ocean;
+  assert.equal(go("sailN"),"Stay at sea");
+  assert.equal(initial.cells.some(p=>p.name==="Kestrel"),false);
+  go("lookout");assert.ok(view().ocean.cells.length>initial.cells.length);
+  go("sailE");go("sailE");go("sailE");
+  assert.equal(go("sailE"),"Wait for next turn");
+  tick();go("sailE");go("route");assert.equal(go("route"),"Already trading");
+  const saved=JSON.parse(JSON.stringify(s));board.oceanSeed=993;
+  assert.deepEqual(frontierOrders(saved,board).district.league.ocean,view().ocean);
+  board.tile=()=>({water:true});const charts=s.charts;
+  tick();assert.equal(s.charts,charts);
+  board.tile=()=>({});tick();assert.equal(s.charts,charts+3);
+});
+test("rival investment needs a launched voyage and an operating town",()=>{
+  for(const [owner,goal] of [["rival","Copper science won"],["indigo","Indigo culture won"]]){
+    const {s,b,board,go,tick}=shipyard();
+    board.tile=(x,y)=>({water:x===1||x===7});
+    b.posts=[{x:6,y:4,owner,town:true}];
+    b.peace=b.league.indigo.peace=50;
+    b.band={x:0,y:0};b.league.indigo.band={x:8,y:8};
+    const side=owner==="rival"?b:b.league.indigo;
+    side.realm.timber=side.realm.grain=50;
+    tick();assert.equal(b.league.voyage,undefined);
+    go("launch");
+    b.posts[0].siege=1;tick();
+    assert.equal(b.league.voyage.science+b.league.voyage.culture,0);
+    for(let i=0;i<20&&!s.outcome;i++)tick();
+    assert.equal(s.outcome,goal);
+  }
+});
+
 function battlefield(){
   const game=setup(),{s,b}=game;
   s.sites.push({x:4,y:4,type:"Lodge",level:1,city:"City 1"});
