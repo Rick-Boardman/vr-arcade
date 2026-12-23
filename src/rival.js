@@ -1,3 +1,4 @@
+import {resource} from "./works.js";
 // Public diplomatic reports aggregate resources. Only borderView exposes map positions.
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
 const active=(b,board)=>b.posts.filter(p=>p.owner===(b.id??"rival")&&!board.tile(p.x,p.y).water);
@@ -36,7 +37,8 @@ export function rivalReport(s,visible) {
   return {patrol:r.patrol&&visible(r.patrol)?r.patrol:null,
     economy:"Towns "+b.posts.filter(p=>p.owner===(b.id??"rival")&&p.town).length+" · Food "+r.grain+" · Wood "+r.timber,
     forces:(r.patrol?"2 patrols":"1 patrol")+" · "+(b.id==="indigo"?"Settlers":b.league?"Raiders":r.trust?"Trusted":"Unproven"),
-    action:r.report,stance:b.peace?"Treaty · "+b.peace+" turns":deal.refusal??deal.reason+" · "+deal.price+(deal.price===1?" chart":" charts"),
+    action:r.report,works:b.posts.filter(p=>p.improved&&p.owner===(b.id??"rival")).length,
+    stance:b.peace?"Treaty · "+b.peace+" turns":deal.refusal??deal.reason+" · "+deal.price+(deal.price===1?" chart":" charts"),
     alliance:r.legacy||s.known.includes("Guilds")?"Deliver two caravans":"Alliance needs Guilds + 2 deliveries"};
 }
 
@@ -49,6 +51,10 @@ export function developRival(s,board) {
     const rough=!!board.tile(p.x,p.y).rough;
     r.grain+=Number(!rough)+Number(!!p.town);
     r.timber+=Number(rough)+Number(!!p.town);
+    if(p.improved){
+      if(resource(p)==="Wheat")r.grain++;
+      else r.timber++;
+    }
   }
   const upkeep=r.patrol?2:1;
   if(r.grain<upkeep&&r.patrol){
@@ -61,9 +67,13 @@ export function developRival(s,board) {
   const outpost=posts.find(p=>!p.town);
   const threatened=posts.find(p=>!p.fort&&s.units.some(u=>distance(u,p)<=1));
   const muster=posts.find(p=>p.town);
+  const project=(b.league||b.id==="indigo")&&posts.find(p=>p.town&&!p.improved);
   if(!b.peace&&threatened&&r.timber>=2){
     threatened.fort=true;r.timber-=2;
     r.report="Built a stockade";
+  }else if(project&&(b.peace||r.patrol)&&r.timber>=2&&r.grain>=2){
+    project.improved=true;r.timber-=2;r.grain--;
+    r.report="Developed "+resource(project);
   }else if(outpost&&r.timber>=2&&r.grain>=1){
     outpost.town=true;r.timber-=2;r.grain--;
     r.report="Expanded a post into a town";

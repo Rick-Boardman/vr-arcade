@@ -1,3 +1,4 @@
+import {paved} from "./works.js";
 import {borderOrders,borderView,advanceBorders,controlVictory} from "./borders.js";
 export {settleBorders} from "./borders.js";
 
@@ -36,7 +37,7 @@ function choices(s, board) {
       continue;
     }
     const land=tile(x,y);
-    const cost=land.rough&&!has("Trails")?2:1;
+    const cost=land.rough&&!has("Trails")&&!paved(s,{x,y},land)?2:1;
     const key=x+","+y, fresh=!s.mapped.includes(key);
     offer(id,id+" · "+(visible(x,y)?land.name+" "+cost:"unknown")+(fresh?" +":""),
       land.water&&!has("Sailing")?"Research Sailing":party.some(p=>p.steps<cost)?"Need "+cost+" moves per unit":null,()=>{

@@ -1,3 +1,4 @@
+import {harvestWorks} from "./works.js";
 import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply,growCities} from "./league.js";
 import {foundRival,developRival,rivalReport,terms} from "./rival.js";
 
@@ -209,7 +210,9 @@ export function advanceBorders(s,board) {
       if(i.realm.patrol)news.push(campaign(state,board,true,targets,updated));
       i.score=state.rival;i.band=state.borders.band;i.stunned=!!state.borders.stunned;
       if(i.peace)i.peace--;
-      growCities(s,supply(s,board));
+      const finalNetwork=supply(s,board);
+      harvestWorks(s,board,finalNetwork);
+      growCities(s,finalNetwork);
       leagueVictory(s,board);
     }
   }
