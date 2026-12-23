@@ -1,5 +1,18 @@
 # @rb/arcade
 
+## Capability families
+
+Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each package export resolves to the same implementation as its short path. Existing imports remain valid. For native browser modules map the chosen entry to its file in package.json or retain the existing import map.
+
+| Family | Modules |
+| --- | --- |
+| expedition | visits, checkpoints, corridor, inspection, recovery, dungeon, exploration, encounters, campaign |
+| characters | party, progression, development, abilities, inventory, relations, commerce |
+| encounter | combat, effects, interaction, rules |
+| systems | simulation, simulation/core, replay, world, behavior, progress, cycle |
+| motion | current, gait, grove, course, racing |
+| experience | audio, presentation, entry |
+
 ### Revisiting a dungeon (v0.47.0)
 
 What persists when you retreat, take a step and return? Run
@@ -104,7 +117,7 @@ Games own calendar rules, playback speed, colours and effects.
 
 ## Use
 
-Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.47. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
+Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.5.0. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
 
 ```html
 <script type="importmap">
