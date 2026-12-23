@@ -9,9 +9,13 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | expedition | visits, checkpoints, corridor, inspection, recovery, dungeon, exploration, encounters, campaign |
 | characters | party, progression, development, abilities, inventory, relations, commerce |
 | encounter | combat, effects, interaction, rules |
-| systems | simulation, simulation/core, replay, world, behavior, progress, cycle |
+| systems | simulation, simulation/core, replay, world, behavior, progress, cycle, provisions |
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
+
+### Forecasting provisions (v0.49.0)
+
+Use `planRations({stock:1, harvest:2, reserve:2, demand:4})` from `@rb/arcade/systems/provisions` to compare turns without mutating a save. Three fresh meals and one reserve feed four residents, leaving one reserve. The game supplies usable quantities and owns weather, spoilage, growth and penalties. See `test/provisions.test.mjs`.
 
 ### Revisiting a dungeon (v0.47.0)
 
