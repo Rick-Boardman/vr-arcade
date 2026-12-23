@@ -1,6 +1,6 @@
 // Public diplomatic reports aggregate resources. Only borderView exposes map positions.
 const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-const active=(b,board)=>b.posts.filter(p=>p.owner==="rival"&&!board.tile(p.x,p.y).water);
+const active=(b,board)=>b.posts.filter(p=>p.owner===(b.id??"rival")&&!board.tile(p.x,p.y).water);
 
 export function foundRival(s,board,fresh) {
   const b=s.borders;
@@ -34,9 +34,9 @@ export function rivalReport(s,visible) {
   if(!r)return null;
   const deal=terms(s);
   return {patrol:r.patrol&&visible(r.patrol)?r.patrol:null,
-    economy:"Towns "+b.posts.filter(p=>p.owner==="rival"&&p.town).length+" · Food "+r.grain+" · Wood "+r.timber,
+    economy:"Towns "+b.posts.filter(p=>p.owner===(b.id??"rival")&&p.town).length+" · Food "+r.grain+" · Wood "+r.timber,
     forces:(r.patrol?"2 patrols":"1 patrol")+" · "+(r.trust?"Trusted":"Unproven"),
-    action:r.report,stance:b.peace?"Treaty · "+b.peace+" turns":deal.refusal??deal.reason+" · "+deal.price+" charts",
+    action:r.report,stance:b.peace?"Treaty · "+b.peace+" turns":deal.refusal??deal.reason+" · "+deal.price+(deal.price===1?" chart":" charts"),
     alliance:r.legacy||s.known.includes("Guilds")?"Deliver two caravans":"Alliance needs Guilds + 2 deliveries"};
 }
 
