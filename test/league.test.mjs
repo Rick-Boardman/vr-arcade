@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {frontierMap,wagonPosition,commandGroups} from "../src/frontier.js";
 import {startFrontier,settleBorders,orderFrontier,frontierOrders,advanceFrontier} from "../src/frontier.js";
 
 function setup(){
@@ -16,6 +17,30 @@ function capital(){
   return game;
 }
 
+test("city art grows and traffic only follows visible connected supply",()=>{
+  const {s,b,go,tick,board}=capital();
+  const map=()=>frontierMap(s,frontierOrders(s,board).district);
+  assert.equal(map().cities[0].size,1);
+  go("Delta");tick();tick();
+  assert.deepEqual(map().cities[0],{x:4,y:4,size:2,style:"Delta"});
+  s.mapped.push("5,4","6,4","6,5");
+  s.sites.push({city:"City 2",x:6,y:5,type:"Lodge",level:1});
+  b.league.works={"5,4":{road:true},"6,4":{road:true}};
+  const {roads,paths}=map();
+  assert.equal(roads.length,3);
+  assert.equal(paths.length,1);
+  assert.equal(paths[0].length,4);
+  assert.equal(wagonPosition(paths[0],2700).y,5);
+  assert.equal(wagonPosition(paths[0],5400).x,4);
+  const save=JSON.stringify(s);
+  board.visible=x=>x!==5;
+  assert.equal(map().paths.length,0);
+  assert.equal(map().roads.length,1);
+  board.visible=()=>true;board.tile=x=>({water:x===5});
+  assert.equal(map().paths.length,0);
+  assert.equal(JSON.stringify(s),save);
+  assert.equal(new Set(commandGroups.flatMap(g=>g.slice(1))).size,16);
+});
 test("assignments and district production share the existing queue without losing work",()=>{
   const {s,go,tick,view,board}=capital(),p=s.sites[0];
   go("assign");go("assign");go("Granary");go("Drill");go("Pike");

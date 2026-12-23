@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.60.0)
+### Three Banners (v0.61.0)
+
+Pass the frontier state and its visible district to `frontierMap`. It returns sparse road segments, styled city markers and up to six active supply paths. Build a second town three surveyed steps away and interrupt the link with flooding. The wagon route disappears until connectivity returns. `wagonPosition(path, elapsedMs)` samples a continuous round trip. It grants no cargo or income. `drawLandmark(ctx, style, size)` paints a 128-unit transparent map icon including the special wagon style. Respect reduced motion in the host. `commandGroups` organizes the 16 council pages in both games.
 
 Can a builder shorten production? Found a city, use `assign` twice and queue `Granary`. At a level-one Archive it takes two turns instead of four. Use `nextTown` and `resident` to select a city and citizen without moving the crew. Free residents preserve prior output. Growers bank grain (12 maximum), builders speed the first job, scribes earn charts. One district doubles the matching contribution. A new district replaces the previous one on completion. `priority` swaps the two slots and `refundTown` cancels the last job.
 
