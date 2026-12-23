@@ -1,3 +1,4 @@
+import {coalition,liftSiege,wounded,hit,truce} from "./parley.js";
 import {harvestWorks} from "./works.js";
 import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply,growCities} from "./league.js";
 import {foundRival,developRival,rivalReport,terms} from "./rival.js";
@@ -94,6 +95,7 @@ export function borderOrders(s,board,offer,site) {
       if(sapper)b.league.sappers--;
       b.guards-=Math.max(0,needed-power);
       if(guard){
+        liftSiege(post);
         post.fort=false;delete post.town;
         if(r){r.grievance=2;r.trust=0;}
       }
@@ -120,6 +122,7 @@ export function borderOrders(s,board,offer,site) {
   const {price,refusal}=terms(s);
   offer("peace",(indigo?"Copper pact · ":"Treaty · ")+price,locked||(b.peace?"Treaty active":refusal|| (s.charts<price?"Need "+price+" charts":null)),()=>{
     b.peace=4;s.charts-=price;b.event="Four turns of safe trade";
+    if(indigo)truce(b,b);
     if(b.realm)b.realm.timber+=price;
   });
   if(indigo)leagueOrders(s,board,offer,site);
@@ -129,19 +132,28 @@ function campaign(s,board,second=false,reserved=new Set(),network=null) {
   const b=s.borders;
   const owner=b.id??"rival",name=b.id?"Indigo":b.league?"Copper":"Rival";
   if(!second&&b.stunned){b.stunned=false;return name+" regrouping";}
+  const allied=b.league?.allied||b.allied;
+  const companies=b.league?.companies??s.companies??[];
+  const origin=second?b.realm.patrol:b.band;
+  const victim=!b.peace&&companies.find(u=>!wounded(u)&&Math.abs(u.x-origin.x)+Math.abs(u.y-origin.y)<=1);
+  if(victim){
+    hit(victim);
+    return name+" fired at "+victim.x+","+victim.y;
+  }
   const paths=routes(board,second?b.realm.patrol:b.band,b.center);
   let best,score=-Infinity;
   for(const p of b.posts){
     if(reserved.has(p)||p.owner===owner||!land(board,p)||(b.peace&&p.owner==="you"))continue;
+    if(allied&&p.owner&&p.owner!=="you")continue;
     const path=at(paths,p);
     if(!path)continue;
     const connected=network?.connected.has(p.x+","+p.y);
     const company=at(b.league?.companies??s.companies??[],p);
-    const defense=strength(s,p)+Number(!!(p.pike&&connected))*2+(company?(connected?2:1):0);
+    const defense=strength(s,p)+Number(!!(p.pike&&connected))*2+(company?(connected&&!wounded(company)?2:1):0);
     if(defense>=2)continue;
     const scarce=b.realm&&(b.realm.grain<=2?!board.tile(p.x,p.y).rough:board.tile(p.x,p.y).rough);
     // Copper presses occupied borders. Indigo prefers settling open ground.
-    const priority=b.id==="indigo"&&!p.owner?3:b.league&&p.owner?1:0;
+    const priority=allied&&p.owner==="you"?8:b.id==="indigo"&&!p.owner?3:b.league&&p.owner?1:0;
     const value=(p.owner==="you"?4:p.owner?2:0)+priority-path.distance-defense*2+(scarce?1:0);
     if(value>score){best={path,p};score=value;}
   }
@@ -155,6 +167,7 @@ function campaign(s,board,second=false,reserved=new Set(),network=null) {
     return name+" marching";
   }
   const taken=best.p.owner==="you";
+  liftSiege(best.p);
   if(best.p.owner!==owner)delete best.p.town;
   best.p.owner=owner;best.p.fort=false;delete best.p.pike;
   s.rival+=taken?2:1;
@@ -196,20 +209,26 @@ export function advanceBorders(s,board) {
   }
   controlVictory(s);
   if(!s.outcome){
-    s.rival+=b.posts.filter(p=>p.owner==="rival"&&land(board,p)).length;
+    if(i){
+      coalition(b);
+      if(b.league.allied)news.push("Copper and Indigo allied");
+    }
+    s.rival+=b.posts.filter(p=>!p.siege&&p.owner==="rival"&&land(board,p)).length;
     developRival(s,board);
     const reserved=new Set();
     news.push(campaign(s,board,false,reserved,network));
     if(b.realm?.patrol)news.push(campaign(s,board,true,reserved,network));
     if(i){
       const state=indigoState(s),targets=new Set();
-      state.rival+=b.posts.filter(p=>p.owner==="indigo"&&land(board,p)).length;
+      state.rival+=b.posts.filter(p=>!p.siege&&p.owner==="indigo"&&land(board,p)).length;
       developRival(state,board);
       const updated=supply(s,board);
       news.push(campaign(state,board,false,targets,updated));
       if(i.realm.patrol)news.push(campaign(state,board,true,targets,updated));
       i.score=state.rival;i.band=state.borders.band;i.stunned=!!state.borders.stunned;
       if(i.peace)i.peace--;
+      for(const p of b.posts)if(p.siege&&--p.siege===0)liftSiege(p);
+      for(const u of b.league.companies??[])delete u.blocked;
       const finalNetwork=supply(s,board);
       harvestWorks(s,board,finalNetwork);
       growCities(s,finalNetwork);
