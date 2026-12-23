@@ -1,6 +1,6 @@
 export {campaignScore} from "./campaign-score.js";
 export {campaignArt} from "./frontier-map.js";
-export {frontierMap,drawLandmark,wagonPosition,commandGroups} from "./frontier-map.js";
+export {frontierMap,drawLandmark,wagonPosition,commandGroups,fieldFormation,marchPose} from "./frontier-map.js";
 export {drawSeaChart} from "./sea-chart.js";
 import {paved} from "./works.js";
 import {borderOrders,borderView,advanceBorders,controlVictory} from "./borders.js";

@@ -57,6 +57,7 @@ export function warOrders(s,board,net,offer){
     if(distance(u,p)<=1||p.fort)hit(u);
     u.steps=0;u.xp=(u.xp??0)+1;
     b.event=type==="town"?(p.damage===2?"Walls breached":"Town besieged"):type==="leader"?"Leader pinned":"Patrol defeated";
+    b.event+=" · strike at "+p.x+","+p.y;
   });
   offer("recover","Heal +2",idle||(hp(u)===4?"At full health":null),()=>{
     u.hp=Math.min(4,hp(u)+2);u.steps=0;
