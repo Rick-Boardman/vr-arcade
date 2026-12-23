@@ -13,7 +13,7 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.59.0)
+### Three Banners (v0.59.1)
 
 At the starting anchorage after launch, issue `commission` for two charts and one iron to enable naval conflict. Shipbuilding consumes one move and one iron per hull. A `frigate` upgrade costs three charts and doubles firepower. A `transport` costs two charts and carries one trained Pike via `embark`. Both sail together. Use `broadside` within two tiles, then `landPike` beside a defeated fort to claim it. A `blockade` stops that rival's investment for two turns. On fleet turns two and four Copper and Indigo settle available coasts. An armed fort adds one point per investment.
 

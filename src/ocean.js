@@ -72,7 +72,7 @@ function fleetView(v){
   const forts=f.forts.filter(p=>v.seen.includes(p.id)).map(p=>p.name+(p.turns?" cut "+p.turns:" "+p.hp+" HP"));
   const ally=f.allies.find(a=>a.id===port?.id);
   return {title:(f.frigate?"Frigate":"Cutter")+(f.transport?f.pike?" + Pike":" + Transport":""),
-    alert:raid?raid.name+" raided · "+f.raid.hp+" HP":"Raid check in "+(3-f.age%3)+" · "+f.allies.length+" allies",
+    alert:raid?raid.name+" raided · "+f.raid.hp+" HP":"Raid check in "+(3-f.age%3)+" · "+f.allies.length+(f.allies.length===1?" ally":" allies"),
     status:forts.join(" · ")||"Scout for rival colonies",
     contact:target?target.name+" in range · "+target.hp+" HP":
       ally?port.name+(ally.age===3?" Republic":" ally "+ally.age+"/3"):port?port.name+" · "+port.gift:"Fire within two tiles"};
