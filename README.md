@@ -13,7 +13,11 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.61.0)
+### Three Banners (v0.62.0)
+
+Load `campaignArt()` once per game. Pass its result and the district to `drawLandmark(ctx,style,size,art,district)` for faction citadels from population three and district emblems. The 3×2 sheet contains Blender renders of the original Meshy fortress (task 01a2a448-44fc-71a9-9376-a772a3bf67c5, private generation). The meadow was generated locally with FLUX.1 Schnell, seed 732910. Guard styles use a drawn pike, bow or reinforced shield.
+
+Use `campaignScore(refresh)` with game-owned assets/score/{hearth,guild,discovery}.mp3. Call sync with the frontier state and document visibility, and toggle directly on a user gesture. No soundtrack is loaded before opt-in. Learn Drill or Guilds, then Engineering or Civics to hear the two changes.
 
 Pass the frontier state and its visible district to `frontierMap`. It returns sparse road segments, styled city markers and up to six active supply paths. Build a second town three surveyed steps away and interrupt the link with flooding. The wagon route disappears until connectivity returns. `wagonPosition(path, elapsedMs)` samples a continuous round trip. It grants no cargo or income. `drawLandmark(ctx, style, size)` paints a 128-unit transparent map icon including the special wagon style. Respect reduced motion in the host. `commandGroups` organizes the 16 council pages in both games.
 
