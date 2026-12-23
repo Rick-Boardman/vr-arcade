@@ -14,8 +14,9 @@ export function paved(s,p,tile){
 
 function claims(s,board,net){
   const posts=s.borders.posts.filter(p=>p.owner&&!board.tile(p.x,p.y).water);
+  const influence=Number((s.borders.league.nation?.culture??0)>=12);
   const sources=[
-    ...net.cities.map(p=>({p,owner:"you",reach:1+Math.floor((p.pop??1)/2)})),
+    ...net.cities.map(p=>({p,owner:"you",reach:1+Math.floor((p.pop??1)/2)+influence})),
     ...posts.map(p=>({p,owner:p.owner,reach:p.town?2:1}))
   ];
   return p=>{

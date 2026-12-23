@@ -9,6 +9,61 @@ function setup(){
   return {s,board,b:s.borders,go:id=>orderFrontier(s,board,id),tick:()=>advanceFrontier(s,board),
     view:()=>frontierOrders(s,board).district.league};
 }
+function capital(){
+  const game=setup(),{s,b,go}=game;
+  b.posts=[];s.charts=80;
+  go("Archive");go("Masonry");go("city");
+  return game;
+}
+
+test("unpledged leagues resume without national income and the founding choice persists",()=>{
+  const {s,b,go,tick,view}=capital();
+  const before=s.charts;
+  tick();assert.equal(s.charts,before+2);
+  assert.equal(b.league.nation,undefined);
+  go("Delta");assert.equal(go("Flint"),"Nation already chosen");
+  assert.equal(go("reform"),"Learn Drill or Guilds");
+  go("tax");
+  const saved=JSON.stringify(s);
+  assert.match(view().nation.income,/\+2 charts/);
+  assert.equal(JSON.stringify(s),saved);
+  tick();assert.equal(s.charts,before+6);
+  go("Drill");go("reform");assert.match(view().nation.title,/Crown · Guild/);
+});
+
+test("unrest and floods pause wonder work and a festival restores morale once",()=>{
+  const {s,b,board,go,tick}=capital();
+  for(const id of ["Flint","Drill","Trails","Logistics","Engineering","reform"])go(id);
+  go("tax");tick();assert.equal(b.league.iron,2);
+  const city=s.sites[0];
+  go("Observatory");go("tax");tick();tick();
+  assert.equal(b.league.nation.mood,0);assert.equal(city.work,2);
+  go("festival");assert.equal(go("festival"),"Once per turn");
+  go("tax");board.tile=()=>({water:true});tick();assert.equal(city.work,2);
+  board.tile=()=>({});tick();assert.equal(city.work,1);
+  tick();assert.equal(city.work,0);assert.equal(s.outcome,null);
+  go("Guilds");go("Civics");go("Sailing");go("Embassies");tick();
+  assert.equal(s.outcome,"Science won");
+});
+
+test("culture extends city reach and requires an operating Theatre for victory",()=>{
+  const {s,b,board,go,tick,view}=capital();
+  s.mapped.push("5,4","6,4","7,4","8,4");
+  for(const id of ["Lyra","Trails","Guilds","Civics","reform","reform"])go(id);
+  tick();tick();
+  assert.equal(view().land.cells.at(-2).owner,"free");
+  tick();
+  assert.equal(b.league.nation.culture,12);
+  assert.equal(view().land.cells.at(-2).owner,"you");
+  assert.equal(view().land.cells.at(-1).owner,"free");
+  for(let i=0;i<6;i++)tick();
+  assert.equal(view().land.cells.at(-1).owner,"you");
+  assert.equal(s.outcome,null);
+  go("Theatre");tick();tick();
+  board.tile=()=>({water:true});tick();assert.equal(s.outcome,null);
+  board.tile=()=>({});tick();assert.equal(s.outcome,"Culture won");
+});
+
 function battlefield(){
   const game=setup(),{s,b}=game;
   s.sites.push({x:4,y:4,type:"Lodge",level:1,city:"City 1"});

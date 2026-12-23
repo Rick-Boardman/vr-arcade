@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.56.0)
+### Three Banners (v0.57.0)
+
+Can a high tax rate stall a wonder? Start a nation, adopt the Crown and set tax to two. Compare the projected mood in `district.league.nation` with the next turn. Zero happiness suspends national benefits and construction. Lower the rate or hold a festival. Existing leagues receive no national effects until a player chooses Lyra, Flint or Delta. The nation orders follow barter. See `test/league.test.mjs` for both wonder victories.
 
 Can a company take a fortified town without a Sapper? Use `district.league.war` for company health, aim and diplomatic status. Fire twice on a visible town in consecutive turns, then march in before it repairs. The new orders follow `improve`. The siege interrupts rival production and prestige. Treaty signatures lift sieges. See the battlefield cases in `test/league.test.mjs` for the order sequence and coalition rules.
 
