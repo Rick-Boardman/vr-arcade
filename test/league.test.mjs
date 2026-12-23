@@ -70,6 +70,52 @@ function shipyard(seed=31){
   for(const id of ["Trails","Sailing","Guilds"])go(id);
   return game;
 }
+test("a transport carries a trained Pike across reload and captures a breached fort",()=>{
+  const {s,b,go,tick,view,board}=shipyard();
+  go("Drill");go("Pike");tick();tick();
+  assert.equal(b.league.pikes,1);
+  const iron=b.league.iron;
+  go("launch");go("commission");go("frigate");go("transport");go("embark");
+  assert.equal(b.league.pikes,0);
+  assert.equal(b.league.iron,iron-3);
+  const copy=JSON.parse(JSON.stringify(s));
+  assert.match(frontierOrders(copy,board).district.league.ocean.fleet.title,/Frigate.*Pike/);
+  tick();for(let i=0;i<4;i++)go("sailE");
+  tick();assert.equal(view().ocean.cells.some(p=>p.fort),false);
+  go("sailE");go("sailE");
+  assert.equal(go("landPike"),"Destroy defenses");
+  go("broadside");go("landPike");
+  assert.equal(b.league.voyage.cities.length,1);
+  assert.equal(b.league.voyage.fleet.pike,false);
+  tick();tick();
+  assert.deepEqual(b.league.voyage.fleet.forts.map(p=>p.name),["Indigo"]);
+});
+test("pirates cut imports, two shots reopen trade, allied republics protect and double shipments",()=>{
+  const {s,b,go,tick,view}=shipyard();
+  go("launch");go("commission");go("sailE");go("sailE");go("sailE");
+  tick();go("sailE");go("route");
+  const income=()=>{const before=s.charts;tick();return s.charts-before;};
+  assert.equal(income(),3);
+  assert.equal(income(),2);
+  assert.match(view().ocean.fleet.alert,/Kestrel raided/);
+  assert.equal(go("alliance"),"Clear pirates first");
+  go("broadside");assert.equal(b.league.voyage.fleet.raid.hp,1);
+  go("broadside");go("alliance");
+  assert.equal(income(),3);assert.equal(income(),3);assert.equal(income(),4);
+  assert.equal(view().ocean.cells.find(p=>p.name==="Kestrel").ally,"Republic");
+  assert.equal(b.league.voyage.fleet.raid,null);
+});
+test("a blockade suspends rival investment for exactly two turns",()=>{
+  const {b,go,tick}=shipyard();
+  go("launch");go("commission");tick();
+  for(let i=0;i<4;i++)go("sailE");
+  tick();go("sailE");go("sailE");go("blockade");
+  const v=b.league.voyage;
+  b.posts.push({x:1,y:1,owner:"rival",town:true});
+  b.realm.timber=10;
+  tick();tick();assert.equal(v.science,0);
+  tick();assert.equal(v.science,2);
+});
 test("every sampled sea has a navigable approach to all three ports and two city sites",()=>{
   const layouts=new Set();
   for(let seed=0;seed<32;seed++){
