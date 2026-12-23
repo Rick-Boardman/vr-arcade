@@ -1,4 +1,4 @@
-import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply} from "./league.js";
+import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply,growCities} from "./league.js";
 import {foundRival,developRival,rivalReport,terms} from "./rival.js";
 
 // A bounded, seed-stable district on the host's existing terrain.
@@ -134,10 +134,14 @@ function campaign(s,board,second=false,reserved=new Set(),network=null) {
     if(reserved.has(p)||p.owner===owner||!land(board,p)||(b.peace&&p.owner==="you"))continue;
     const path=at(paths,p);
     if(!path)continue;
-    const defense=strength(s,p)+Number(!!(p.pike&&network?.connected.has(p.x+","+p.y)))*2;
+    const connected=network?.connected.has(p.x+","+p.y);
+    const company=at(b.league?.companies??s.companies??[],p);
+    const defense=strength(s,p)+Number(!!(p.pike&&connected))*2+(company?(connected?2:1):0);
     if(defense>=2)continue;
     const scarce=b.realm&&(b.realm.grain<=2?!board.tile(p.x,p.y).rough:board.tile(p.x,p.y).rough);
-    const value=(p.owner==="you"?4:p.owner?2:0)-path.distance-defense*2+(scarce?1:0);
+    // Copper presses occupied borders. Indigo prefers settling open ground.
+    const priority=b.id==="indigo"&&!p.owner?3:b.league&&p.owner?1:0;
+    const value=(p.owner==="you"?4:p.owner?2:0)+priority-path.distance-defense*2+(scarce?1:0);
     if(value>score){best={path,p};score=value;}
   }
   if(!best)return name+" holds position";
@@ -175,7 +179,7 @@ export function advanceBorders(s,board) {
     const job=site.queue?.[0];
     if(!job||!land(board,site))continue;
     if(i&&!network.connected.has(site.x+","+site.y)){news.push("Queue needs city supply");continue;}
-    job.left=Math.max(0,job.left-site.level);
+    job.left=Math.max(0,job.left-site.level-Number(site.focus==="Forge"));
     if(job.left)continue;
     if(job.type==="Caravan"&&!b.peace){news.push("Caravan needs treaty");continue;}
     if(job.type==="Envoy"&&!i.peace){news.push("Cargo needs Indigo pact");continue;}
@@ -205,6 +209,7 @@ export function advanceBorders(s,board) {
       if(i.realm.patrol)news.push(campaign(state,board,true,targets,updated));
       i.score=state.rival;i.band=state.borders.band;i.stunned=!!state.borders.stunned;
       if(i.peace)i.peace--;
+      growCities(s,supply(s,board));
       leagueVictory(s,board);
     }
   }

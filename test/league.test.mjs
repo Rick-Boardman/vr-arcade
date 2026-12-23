@@ -9,6 +9,49 @@ function setup(){
   return {s,board,b:s.borders,go:id=>orderFrontier(s,board,id),tick:()=>advanceFrontier(s,board),
     view:()=>frontierOrders(s,board).district.league};
 }
+test("a mixed city raises a separate company, respects peace and breaches a fortified border",()=>{
+  const {s,b,go,tick,view}=setup();
+  s.sites.push({x:4,y:4,type:"Archive",city:"City 1",level:1});
+  s.known.push("Drill");
+  b.posts=[{x:5,y:4,owner:"indigo",fort:true}];
+  b.league.indigo.peace=3;
+  tick();assert.equal(go("muster"),"Need 2 population");
+  tick();assert.equal(view().iron,1);
+  go("muster");assert.equal(view().iron,0);
+  assert.equal(s.sites[0].pop,1);
+  assert.equal(go("marchE"),"Survey first");
+  s.mapped.push("5,4");
+  assert.equal(go("marchE"),"Treaty active");
+  b.league.indigo.peace=0;
+  assert.equal(go("marchE"),"Train a Sapper");
+  b.league.sappers=1;
+  go("marchE");
+  assert.equal(b.posts[0].owner,"you");
+  assert.equal(b.league.sappers,0);
+  assert.equal(s.units[0].x,4);
+  assert.equal(b.league.companies[0].x,5);
+  b.band={x:5,y:4};tick();
+  assert.equal(b.posts[0].owner,"you");
+  s.mapped.push("6,4");
+  go("marchE");
+  b.posts[0].owner="rival";b.peace=3;
+  tick();
+  assert.equal(b.league.companies[0].steps,1);
+  assert.equal(go("marchW"),"Restore supply");
+});
+
+test("city focus trades growth for iron and faster queues, flooding stops both",()=>{
+  const {s,b,board,go,tick,view}=setup();
+  const city={x:4,y:4,type:"Archive",city:"City 1",level:1};
+  s.sites.push(city);
+  go("Farm");tick();tick();
+  assert.deepEqual([city.pop,city.food,view().iron],[2,2,0]);
+  go("Forge");city.queue=[{type:"Guard",left:2}];tick();
+  assert.deepEqual([city.food,view().iron,b.guards],[3,2,1]);
+  board.tile=(x,y)=>({water:x===4&&y===4});
+  tick();assert.deepEqual([city.food,view().iron],[3,2]);
+});
+
 test("two capitals, separate treaties and treasuries, stable saves and hidden positions",()=>{
   const {s,b,board,go,tick,view}=setup();
   assert.equal(new Set(b.posts.filter(p=>p.town).map(p=>p.owner)).size,2);

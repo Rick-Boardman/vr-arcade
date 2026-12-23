@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.53.0)
+### Three Banners (v0.54.0)
+
+Can you take a post without moving your surveyors? Leave a crew in a city, research Drill, wait two turns and issue `muster`. Use `marchN`, `marchE`, `marchS` or `marchW` on surveyed land, and `cycle` between companies. Read `district.league.town`, `iron` and `command`. The new orders follow Embassies. Existing Three Banners cities start with one resident and no stored food. Earlier single-rival games retain their rules.
 
 For a new settlement pass both `banners:true` and `rivalEconomy:true` to the frontier board. Existing districts resume unchanged. The optional `district.league` in the order view exposes explored supply tiles, the Indigo council, separate delivery counts and consecutive control turns. The host still owns saves and terrain. Use the order IDs in `test/league.test.mjs`.
 

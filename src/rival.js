@@ -35,7 +35,7 @@ export function rivalReport(s,visible) {
   const deal=terms(s);
   return {patrol:r.patrol&&visible(r.patrol)?r.patrol:null,
     economy:"Towns "+b.posts.filter(p=>p.owner===(b.id??"rival")&&p.town).length+" · Food "+r.grain+" · Wood "+r.timber,
-    forces:(r.patrol?"2 patrols":"1 patrol")+" · "+(r.trust?"Trusted":"Unproven"),
+    forces:(r.patrol?"2 patrols":"1 patrol")+" · "+(b.id==="indigo"?"Settlers":b.league?"Raiders":r.trust?"Trusted":"Unproven"),
     action:r.report,stance:b.peace?"Treaty · "+b.peace+" turns":deal.refusal??deal.reason+" · "+deal.price+(deal.price===1?" chart":" charts"),
     alliance:r.legacy||s.known.includes("Guilds")?"Deliver two caravans":"Alliance needs Guilds + 2 deliveries"};
 }
