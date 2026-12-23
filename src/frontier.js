@@ -1,3 +1,6 @@
+import {borderOrders,borderView,advanceBorders,controlVictory} from "./borders.js";
+export {settleBorders} from "./borders.js";
+
 // Sparse expedition rules. Hosts own coordinates, terrain, time and rewards.
 export const discoveries = [
   {id:"Trails", cost:2, needs:[], effect:"rough costs 1"},
@@ -12,7 +15,8 @@ export function startFrontier(x,y) {
     prestige:0, rival:0, outcome:null, traded:false};
 }
 
-function choices(s, {width,height,tile,visible=()=>true}) {
+function choices(s, board) {
+  const {width,height,tile,visible=()=>true}=board;
   const u=s.units[s.active], other=s.units[1-s.active];
   const together=u.x===other.x && u.y===other.y;
   const party=s.linked?[u,other]:[u];
@@ -71,7 +75,8 @@ function choices(s, {width,height,tile,visible=()=>true}) {
   offer("trade","Trade 2 for 4",!has("Guilds")?"Research Guilds":s.traded?"Once per turn":s.charts<2?"Need 2 charts":null,()=>{
     s.charts-=2;s.prestige+=4;s.rival++;s.traded=true;
   });
-  return {u,here,site,together,orders};
+  if(s.borders)borderOrders(s,board,offer,site);
+  return {u,here,site,together,orders,district:borderView(s,board)};
 }
 
 export function frontierOrders(s,board) {
@@ -91,6 +96,7 @@ export function orderFrontier(s,board,id) {
 }
 
 function decide(s) {
+  controlVictory(s);
   if(!s.outcome && (s.prestige>=24||s.rival>=24))
     s.outcome=s.prestige>=24?"Charter won":"Rival won";
 }
@@ -103,7 +109,7 @@ export function advanceFrontier(s,board) {
     else supplies+=site.level;
   }
   for(const u of s.units)u.steps=u.rank==="Ranger"?3:2;
-  if(!s.outcome)s.rival+=2;
+  if(!s.outcome)advanceBorders(s,board);
   s.traded=false;
   decide(s);
   return supplies;
