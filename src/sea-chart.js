@@ -46,14 +46,15 @@ export function drawSeaChart(ctx,sea,left,top,width,height){
   for(const lane of sea.lanes)line(path(lane),"#7fe1c9",.14);
   ctx.setLineDash([.17,.12]);line(path(sea.track),"#ffe2a3",.07);ctx.setLineDash([]);
   for(const p of sea.cells){
-    if(!p.name&&!p.city&&p.id!==sea.coast)continue;
-    const gold=p.trading||p.city?"#71f6c8":"#ffdb86";
+    if(!p.fort&&!p.name&&!p.city&&p.id!==sea.coast)continue;
+    const gold=p.raid||p.fort?"#ff917a":p.trading||p.city?"#71f6c8":"#ffdb86";
     fill("#112b3c",p.x+.13,p.y+.13,.74,.74);
-    text(p.city?"★":p.name?"⚓":"+",p.x+.5,p.y+.71,.59,gold);
-    if(p.name){
-      const span=p.name.length*.34+.4;
-      fill("#0b2538",p.x+.5-span/2,p.y-.64,span,.68);
-      text(p.name,p.x+.5,p.y-.13,.49,gold);
+    text(p.raid?"!":p.fort?"⚑":p.city?"★":p.name?"⚓":"+",p.x+.5,p.y+.71,.59,gold);
+    if(p.name||p.fort){
+      const name=p.fort??(p.name+(p.ally?" "+p.ally:""));
+      const span=name.length*.34+.4,center=Math.min(21-span/2,Math.max(span/2,p.x+.5));
+      fill("#0b2538",center-span/2,p.y-.64,span,.68);
+      text(name,center,p.y-.13,.49,gold);
     }
   }
   const [[sx,sy]]=path([sea.ship]);
