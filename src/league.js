@@ -22,7 +22,7 @@ export function startLeague(b){
 // View the shared map and independent treasury from Indigo's side.
 export function indigoState(s) {
   const b=s.borders,i=b.league.indigo;
-  return {units:s.units,known:s.known,prestige:s.prestige,rival:i.score,
+  return {units:s.units,companies:b.league.companies,known:s.known,prestige:s.prestige,rival:i.score,
     borders:{...i,id:"indigo",posts:b.posts,center:b.center}};
 }
 
@@ -48,7 +48,10 @@ export function leagueView(s,board,visible){
   const b=s.borders,l=b.league,i=l.indigo,net=supply(s,board),u=s.units[s.active];
   const post=b.posts.find(p=>key(p)===key(u));
   const city=s.sites.find(p=>key(p)===key(u)&&p.city);
-  return {indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
+  const army=l.companies??[],unit=army[l.selected??0];
+  const town=city?city.city+" · "+(city.focus??"Mixed")+" · Pop "+(city.pop??1)+" · Food "+(city.food??0)+"/4":"Stand on a city to recruit";
+  const command=unit?"Co "+(l.selected+1)+" ("+key(unit)+") · "+unit.steps+" moves · "+(net.connected.has(key(unit))?"Supplied":"Cut off"):"No company · Research Drill";
+  return {town,command,iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
     towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
     routes:[...net.connected].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y};}).filter(p=>visible(p)),
     research:techs.map(([id,,,effect])=>({id,effect})),
@@ -96,6 +99,58 @@ export function leagueOrders(s,board,offer,site){
       s.known.push(id);s.charts-=cost;b.event=effect;
     });
   }
+  const closed=locked||(!site?.city?"Stand on a city":!supplied?"Reclaim city":null);
+  for(const focus of ["Farm","Forge"]){
+    offer(focus,focus+" · 2",closed||(site.focus===focus?"Already active":s.charts<2?"Need 2 charts":null),()=>{
+      site.focus=focus;s.charts-=2;
+    });
+  }
+  const army=l.companies??[],unit=army[l.selected??0];
+  offer("muster","Raise company",closed||needs("Drill")||((site.pop??1)<2?"Need 2 population":!l.iron?"Need 1 iron":
+    army.length>=net.cities.length?"One company per active city":null),()=>{
+      site.pop--;l.iron--;l.selected=army.length;
+      army.push({x:u.x,y:u.y,steps:2});l.companies=army;
+    });
+  offer("cycle","Next company",army.length<2?"Need two companies":null,()=>{l.selected=(l.selected+1)%army.length;});
+  for(const [dir,dx,dy] of [["N",0,-1],["E",1,0],["S",0,1],["W",-1,0]]){
+    const id="march"+dir,label="March "+dir;
+    if(!unit){offer(id,label,"Raise a company");continue;}
+    const p={x:unit.x+dx,y:unit.y+dy};
+    if(!s.mapped.includes(key(p))){offer(id,label,"Survey first");continue;}
+    const terrain=board.tile(p.x,p.y);
+    const retreat=!net.connected.has(key(unit))&&net.connected.has(key(p));
+    const cost=terrain.rough&&!s.known.includes("Trails")&&!retreat?2:1;
+    const target=b.posts.find(q=>key(q)===key(p)&&q.owner!=="you");
+    const enemy=target?.owner==="indigo"?i:target?.owner==="rival"?b:null;
+    const attack=target&&net.connected.has(key(unit));
+    offer(id,label+(target?" · Take":" · "+cost),locked||(terrain.water?"Flooded":unit.steps<cost?"Need "+cost+" moves":
+      army.some(a=>key(a)===key(p))?"Company in position":target&&!attack?"Restore supply":
+      enemy?.peace?"Treaty active":enemy&&target.fort&&!l.sappers?"Train a Sapper":null),()=>{
+        Object.assign(unit,p);unit.steps-=cost;
+        if(!target)return;
+        if(enemy){
+          if(target.fort)l.sappers--;
+          enemy.realm.trust=0;enemy.realm.grievance=2;
+          if(key(enemy.band)===key(p))enemy.stunned=true;
+          if(enemy.realm.patrol&&key(enemy.realm.patrol)===key(p))enemy.realm.patrol=null;
+        }
+        target.owner="you";target.fort=false;delete target.town;
+        s.prestige+=enemy?2:1;unit.steps=0;b.event="Company took post "+key(p);
+      });
+  }
+}
+
+export function growCities(s,net){
+  const l=s.borders.league;
+  for(const city of net.cities){
+    city.pop??=1;
+    city.food=(city.food??0)+(city.focus==="Farm"?3:city.focus==="Forge"?1:2);
+    if(city.pop<5&&city.food>=4){city.pop++;city.food-=4;}
+    if(city.pop===5)city.food=0;
+    const yieldIron=city.focus==="Forge"?2:city.focus==="Farm"?0:Number(city.pop>=2);
+    l.iron=(l.iron??0)+yieldIron;
+  }
+  for(const unit of l.companies??[])unit.steps=net.connected.has(key(unit))?2:1;
 }
 
 export function leagueVictory(s,board){
