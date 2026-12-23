@@ -1,6 +1,6 @@
 {
   "name": "@rb/arcade",
-  "version": "0.48.0",
+  "version": "0.49.0",
   "description": "Shared game modules (audio, player presentation, seeded courses, racing, Magna game entry) over Halo and game-owned assets and policies",
   "type": "module",
   "exports": {
@@ -25,6 +25,8 @@
     "./encounter/interaction": "./src/interaction.js",
     "./encounter/rules": "./src/rules.js",
     "./systems/simulation": "./src/simulation.js",
+    "./systems/provisions": "./src/provisions.js",
+    "./provisions": "./src/provisions.js",
     "./systems/simulation/core": "./src/simulation/index.js",
     "./systems/replay": "./src/replay.js",
     "./systems/world": "./src/world.js",
