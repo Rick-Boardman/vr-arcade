@@ -13,7 +13,9 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.57.0)
+### Three Banners (v0.58.0)
+
+Can a fleet keep delivering when its home city floods? Stand in an active city, research Sailing and issue `launch` for two charts. Use `sailE` four times, advance and issue `route`. Flood and restore the home tile. The ship can move while trade is paused. Supply an integer `board.oceanSeed` at launch for a reproducible separate chart. Pass `district.league.ocean` to `drawSeaChart(ctx,view,left,top,width,height)` from the frontier entry point. The chart exposes only surveyed cells. The rival science and culture races start on launch.
 
 Can a high tax rate stall a wonder? Start a nation, adopt the Crown and set tax to two. Compare the projected mood in `district.league.nation` with the next turn. Zero happiness suspends national benefits and construction. Lower the rate or hold a festival. Existing leagues receive no national effects until a player chooses Lyra, Flint or Delta. The nation orders follow barter. See `test/league.test.mjs` for both wonder victories.
 

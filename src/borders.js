@@ -1,3 +1,4 @@
+import {sailTurn} from "./ocean.js";
 import {govern} from "./nation.js";
 import {coalition,liftSiege,wounded,hit,truce} from "./parley.js";
 import {harvestWorks} from "./works.js";
@@ -228,10 +229,11 @@ export function advanceBorders(s,board) {
       if(i.realm.patrol)news.push(campaign(state,board,true,targets,updated));
       i.score=state.rival;i.band=state.borders.band;i.stunned=!!state.borders.stunned;
       if(i.peace)i.peace--;
-      for(const p of b.posts)if(p.siege&&--p.siege===0)liftSiege(p);
       for(const u of b.league.companies??[])delete u.blocked;
       const finalNetwork=supply(s,board);
       harvestWorks(s,board,finalNetwork);
+      sailTurn(s,board,finalNetwork,news);
+      for(const p of b.posts)if(p.siege&&--p.siege===0)liftSiege(p);
       growCities(s,finalNetwork);
       govern(s,finalNetwork,news);
       leagueVictory(s,board);
