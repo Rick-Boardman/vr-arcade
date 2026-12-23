@@ -16,6 +16,49 @@ function capital(){
   return game;
 }
 
+test("assignments and district production share the existing queue without losing work",()=>{
+  const {s,go,tick,view,board}=capital(),p=s.sites[0];
+  go("assign");go("assign");go("Granary");go("Drill");go("Pike");
+  assert.equal(go("Workshop"),"Queue full");
+  tick();assert.equal(p.queue[0].left,2);
+  go("priority");go("refundTown");assert.equal(p.queue.length,1);
+  go("Granary");go("priority");
+  board.tile=()=>({water:true});tick();assert.equal(p.queue[0].left,4);
+  board.tile=()=>({});tick();tick();assert.equal(p.district,"Granary");
+  go("resident");go("assign");tick();
+  assert.equal(p.grain,2);assert.equal(s.borders.league.pikes,1);
+  assert.match(view().council.staff,/Grower/);
+  const saved=JSON.parse(JSON.stringify(s));
+  assert.deepEqual(frontierOrders(saved,board).district.league.council,view().council);
+});
+test("grain follows surveyed supply paths and stays in storage when the link breaks",()=>{
+  const {s,go,tick,board,view}=capital();
+  go("assign");tick();
+  const other={x:7,y:4,type:"Lodge",level:1,city:"City 2"};
+  s.sites.push(other);s.mapped.push("5,4","6,4","7,4");
+  board.tile=x=>({water:x===6});assert.equal(go("sendGrain"),"Connect two cities");
+  board.tile=()=>({});go("sendGrain");go("nextTown");
+  assert.match(view().council.title,/City 2/);
+  assert.equal(s.sites[0].grain,0);assert.equal(other.grain,1);
+  go("feedTown");assert.equal(other.food,1);
+  assert.equal(go("feedTown"),"Need grain");
+});
+test("rivals counter, spend from separate treasuries and make concessions to trusted partners",()=>{
+  const {s,b,go,view,tick}=capital(),l=b.league;
+  b.realm.timber=5;l.iron=2;
+  go("offergrain");assert.match(view().council.terms,/Counter 2 iron/);
+  go("decline");assert.equal(go("accept"),"Make an offer");
+  go("offeriron");const charts=s.charts;go("accept");
+  assert.equal(s.charts,charts+2);assert.equal(l.iron,0);assert.equal(b.peace,3);
+  assert.equal(b.realm.trust,1);assert.equal(go("accept"),"Peace 3");
+  go("partner");go("offeriron");assert.match(view().council.terms,/Counter 3 grain/);
+  assert.equal(go("accept"),"Need 3 grain");
+  tick();assert.equal(go("accept"),"Make an offer");
+  tick();tick();go("partner");b.realm.grain=5;s.sites[0].grain=2;
+  go("offergrain");assert.match(view().council.terms,/Offer 2 grain for 1 chart/);
+  go("accept");assert.equal(s.sites[0].grain,0);assert.equal(b.realm.timber,4);
+  assert.equal(l.indigo.realm.trust,0);
+});
 test("unpledged leagues resume without national income and the founding choice persists",()=>{
   const {s,b,go,tick,view}=capital();
   const before=s.charts;

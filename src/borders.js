@@ -1,3 +1,4 @@
+import {cityWork,finishDistrict} from "./towns.js";
 import {sailTurn} from "./ocean.js";
 import {govern} from "./nation.js";
 import {coalition,liftSiege,wounded,hit,truce} from "./parley.js";
@@ -195,11 +196,12 @@ export function advanceBorders(s,board) {
     const job=site.queue?.[0];
     if(!job||!land(board,site))continue;
     if(i&&!network.connected.has(site.x+","+site.y)){news.push("Queue needs city supply");continue;}
-    job.left=Math.max(0,job.left-site.level-Number(site.focus==="Forge"));
+    job.left=Math.max(0,job.left-cityWork(site));
     if(job.left)continue;
     if(job.type==="Caravan"&&!b.peace){news.push("Caravan needs treaty");continue;}
     if(job.type==="Envoy"&&!i.peace){news.push("Cargo needs Indigo pact");continue;}
     site.queue.shift();
+    if(finishDistrict(site,job)){news.push(site.city+" built "+job.type);continue;}
     if(job.type==="Guard"){b.guards++;news.push("Guard ready");}
     else if(job.type==="Pike"){b.league.pikes++;news.push("Pike ready");}
     else if(job.type==="Sapper"){b.league.sappers++;news.push("Sapper ready");}

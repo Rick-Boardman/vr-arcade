@@ -13,7 +13,11 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
-### Three Banners (v0.59.1)
+### Three Banners (v0.60.0)
+
+Can a builder shorten production? Found a city, use `assign` twice and queue `Granary`. At a level-one Archive it takes two turns instead of four. Use `nextTown` and `resident` to select a city and citizen without moving the crew. Free residents preserve prior output. Growers bank grain (12 maximum), builders speed the first job, scribes earn charts. One district doubles the matching contribution. A new district replaces the previous one on completion. `priority` swaps the two slots and `refundTown` cancels the last job.
+
+Read `district.league.council` for local production, supply and negotiations. Ship grain over connected supply tiles with `sendGrain`, or spend it on growth with `feedTown`. Copper prefers iron unless short of grain. Indigo feeds settlers. Use `partner`, `offeriron` or `offergrain`, then `accept` or `decline` before advancing. Trusted partners may take a substitute for one fewer chart. Accepted deals move goods into the rival treasury, pay charts from its timber and grant three turns of peace. They do not count as convoy deliveries.
 
 At the starting anchorage after launch, issue `commission` for two charts and one iron to enable naval conflict. Shipbuilding consumes one move and one iron per hull. A `frigate` upgrade costs three charts and doubles firepower. A `transport` costs two charts and carries one trained Pike via `embark`. Both sail together. Use `broadside` within two tiles, then `landPike` beside a defeated fort to claim it. A `blockade` stops that rival's investment for two turns. On fleet turns two and four Copper and Indigo settle available coasts. An armed fort adds one point per investment.
 
