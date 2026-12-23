@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {campaignScore} from "../src/frontier.js";
 import {frontierMap,wagonPosition,commandGroups} from "../src/frontier.js";
 import {startFrontier,settleBorders,orderFrontier,frontierOrders,advanceFrontier} from "../src/frontier.js";
 
@@ -17,6 +18,21 @@ function capital(){
   return game;
 }
 
+test("music waits for a gesture, changes with research and cannot restart after stop",async()=>{
+  const play=[],stop=[],loads=[];
+  const ctx={state:"running",resume(){},createGain:()=>({gain:{},connect(){},disconnect(){}}),
+    createBufferSource:()=>({playbackRate:{},connect(){},disconnect(){},start(){play.push(this.buffer);},stop(){stop.push(this.buffer);}})};
+  const score=campaignScore(()=>{},async(_,era)=>{loads.push(era);return era;},()=>ctx);
+  const tick=()=>new Promise(resolve=>setImmediate(resolve)),s={known:[]};
+  score.sync(s);assert.deepEqual(loads,[]);
+  score.toggle();await tick();score.sync(s);await tick();
+  s.known.push("Guilds");score.sync(s);await tick();
+  s.known.push("Civics");score.sync(s);await tick();
+  score.sync(s,true);assert.deepEqual(play,["Hearth","Guild","Discovery"]);
+  assert.deepEqual(stop,play);
+  score.sync(s);score.toggle();await tick();
+  assert.equal(play.length,3);assert.equal(score.label,"Music · Off");
+});
 test("city art grows and traffic only follows visible connected supply",()=>{
   const {s,b,go,tick,board}=capital();
   const map=()=>frontierMap(s,frontierOrders(s,board).district);

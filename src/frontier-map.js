@@ -17,6 +17,7 @@ export function frontierMap(s,district){
     const id=key(site),p=cells.get(id);
     if(!site.city||!p?.linked)continue;
     const town={x:p.x,y:p.y,style:s.borders.league.nation?.name??"Hearth",size:site.pop??1};
+    if(site.district)town.district=site.district;
     homes.set(id,town);cities.push(town);
   }
   for(const p of district.posts){
@@ -70,7 +71,13 @@ export function wagonPosition(path,time){
 
 // Draw at 128 design units, with the foot of the landmark near (64,110).
 const colors={Hearth:"#267568",Delta:"#137cb0",Flint:"#89482f",Lyra:"#bd4163",rival:"#bb4229",indigo:"#6154af"};
-export function drawLandmark(ctx,style,size=1){
+export function campaignArt(){
+  const citadels=new Image(),meadow=new Image();
+  citadels.src=new URL("./citadels.webp",import.meta.url).href;
+  meadow.src=new URL("./meadow.webp",import.meta.url).href;
+  return Promise.all([citadels.decode(),meadow.decode()]).then(()=>({citadels,meadow}));
+}
+export function drawLandmark(ctx,style,size=1,art,district){
   const ink="#222337",gold="#ffd577",roof=colors[style],wall="#ffe6b2";
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
   function shape(c,...points){
@@ -83,6 +90,30 @@ export function drawLandmark(ctx,style,size=1){
   }
   ctx.save();ctx.lineJoin="round";ctx.strokeStyle=ink;ctx.lineWidth=3;
   ctx.fillStyle="#14223166";ctx.beginPath();ctx.ellipse(64,105,59,14,0,0,Math.PI*2);ctx.fill();
+  if(style.startsWith("guard-")){
+    const cloth={rival:"#dc4527",indigo:"#8555f5",company:"#209e91",selected:"#ffc23c"}[style.slice(6)];
+    for(const x of [37,69]){
+      rect(x,79,18,30,ink);rect(x+3,84,12,15,"#9a5847");
+    }
+    shape(cloth,[39,49],[81,49],[95,90],[28,90]);
+    disc(60,38,24,"#e1bb90");
+    shape("#64788c",[32,39],[35,19],[51,9],[70,9],[85,19],[88,39]);
+    shape("#e5edf3",[37,31],[41,20],[58,12],[52,29]);
+    rect(32,34,56,7,ink);rect(52,39,25,6,ink);rect(61,36,7,16,"#bac9d6");
+    shape(cloth,[57,28],[55,6],[75,3],[92,12],[73,11],[67,28]);
+    if(size==="Archer"){
+      shape(gold,[90,16],[114,34],[122,62],[114,89],[90,106],[107,81],[111,60],[106,39]);
+      rect(90,17,3,89,ink);rect(79,59,44,4,ink);
+    }else{
+      rect(100,18,8,94,ink);rect(102,19,3,90,"#c99057");
+      shape("#dce8ee",[94,27],[104,3],[114,27],[104,35]);
+    }
+    shape(ink,[11,59],[34,50],[59,59],[55,88],[34,108],[14,88]);
+    shape(cloth,[16,63],[34,55],[54,63],[50,85],[34,100],[19,85]);
+    if(size==="Shield"){rect(30,59,8,36,wall);rect(20,70,29,8,wall);}
+    else disc(34,75,8,gold);
+    ctx.restore();return;
+  }
   if(style==="wagon"){
     rect(10,77,107,9,ink);
     shape("#ae6037",[26,62],[110,62],[104,90],[31,90]);
@@ -111,15 +142,33 @@ export function drawLandmark(ctx,style,size=1){
       rect(a,top+23,w,3,roof);
     }
   }
-  const top=54-3*size;
-  rect(62,3,4,top,ink);
-  shape(roof,[65,4],[96,10],[65,19]);
-  if(size>=2)tower(28,91,26,30);
-  if(size>=3)tower(100,91,26,33);
-  tower(64,101,42,101-top,true);
-  if(size>=4)tower(25,107,29,24);
-  if(size>=5)tower(103,107,29,24);
-  shape(gold,[46,107],[46,96],[52,90],[76,90],[82,96],[82,107]);
-  rect(58,95,12,13,ink);
+  if(art&&(size>=3||style==="rival"||style==="indigo")){
+    const i=Object.keys(colors).indexOf(style);
+    const span=88+size*8;
+    ctx.drawImage(art.citadels,(i%3)*192,Math.floor(i/3)*192,192,192,64-span/2,115-span,span,span);
+    shape(roof,[63,4],[92,11],[63,19]);rect(61,4,3,24,ink);
+  }else{
+    const top=54-3*size;
+    rect(62,3,4,top,ink);
+    shape(roof,[65,4],[96,10],[65,19]);
+    if(size>=2)tower(28,91,26,30);
+    if(size>=3)tower(100,91,26,33);
+    tower(64,101,42,101-top,true);
+    if(size>=4)tower(25,107,29,24);
+    if(size>=5)tower(103,107,29,24);
+    shape(gold,[46,107],[46,96],[52,90],[76,90],[82,96],[82,107]);
+    rect(58,95,12,13,ink);
+  }
+  if(district==="Academy"){
+    disc(90,73,14,"#28446c");disc(90,73,8,gold);
+    shape(gold,[72,89],[90,76],[108,89]);
+  }else if(district==="Workshop"){
+    rect(89,43,18,45,ink);rect(93,51,10,33,"#a05035");
+    rect(86,41,24,8,ink);rect(91,42,14,4,gold);
+  }else if(district==="Granary"){
+    shape(gold,[77,70],[100,70],[100,91],[77,91]);
+    shape("#88482b",[72,70],[88,56],[105,70]);
+    rect(85,75,6,15,ink);
+  }
   ctx.restore();
 }

@@ -18,6 +18,7 @@ function forecast(n,cities){
       Number(mood>=5)+2*Number(complete(cities,"Theatre"))};
 }
 
+export const eraName=s=>ages[age(s)];
 export function nationView(s,{cities}){
   const l=s.borders.league,n=l.nation,next=forecast(n,cities);
   const projects=s.sites.filter(p=>p.wonder).map(p=>p.wonder+" "+
