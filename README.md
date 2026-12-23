@@ -1,68 +1,5 @@
 # @rb/arcade
 
-## Capability families
-
-Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each package export resolves to the same implementation as its short path. Existing imports remain valid. For native browser modules map the chosen entry to its file in package.json or retain the existing import map.
-
-| Family | Modules |
-| --- | --- |
-| expedition | visits, checkpoints, corridor, inspection, recovery, dungeon, exploration, encounters, campaign |
-| characters | party, progression, development, abilities, inventory, relations, commerce |
-| encounter | combat, effects, interaction, rules |
-| systems | simulation, simulation/core, replay, world, behavior, progress, cycle, provisions, frontier |
-| motion | current, gait, grove, course, racing |
-| experience | audio, presentation, entry |
-
-### Three Banners (v0.64.0)
-
-Pass the game's own image URLs to `campaignArt({citadels, meadow})`. Arcade supplies code only. Each game owns its assets and generation references. Pass its result and the district to `drawLandmark(ctx,style,size,art,district)` for faction citadels from population three and district emblems. Supply a 3×2 sheet of 192px citadel renders. Use one `fieldFormation()` per board with borders, district and frame time. `marchPose(unit,time)` returns interpolation, lift and combat pulse. Pass null time for reduced motion. Guard styles use a drawn pike, bow or reinforced shield.
-
-Use `campaignScore(refresh)` with game-owned assets/score/{hearth,guild,discovery}.mp3. Call sync with the frontier state and document visibility, and toggle directly on a user gesture. No soundtrack is loaded before opt-in. Learn Drill or Guilds, then Engineering or Civics to hear the two changes.
-
-Pass the frontier state and its visible district to `frontierMap`. It returns sparse road segments, styled city markers and up to six active supply paths. Build a second town three surveyed steps away and interrupt the link with flooding. The wagon route disappears until connectivity returns. `wagonPosition(path, elapsedMs)` samples a continuous round trip. It grants no cargo or income. `drawLandmark(ctx, style, size)` paints a 128-unit transparent map icon including the special wagon style. Respect reduced motion in the host. `commandGroups` organizes the 16 council pages in both games.
-
-Can a builder shorten production? Found a city, use `assign` twice and queue `Granary`. At a level-one Archive it takes two turns instead of four. Use `nextTown` and `resident` to select a city and citizen without moving the crew. Free residents preserve prior output. Growers bank grain (12 maximum), builders speed the first job, scribes earn charts. One district doubles the matching contribution. A new district replaces the previous one on completion. `priority` swaps the two slots and `refundTown` cancels the last job.
-
-Read `district.league.council` for local production, supply and negotiations. Ship grain over connected supply tiles with `sendGrain`, or spend it on growth with `feedTown`. Copper prefers iron unless short of grain. Indigo feeds settlers. Use `partner`, `offeriron` or `offergrain`, then `accept` or `decline` before advancing. Trusted partners may take a substitute for one fewer chart. Accepted deals move goods into the rival treasury, pay charts from its timber and grant three turns of peace. They do not count as convoy deliveries.
-
-At the starting anchorage after launch, issue `commission` for two charts and one iron to enable naval conflict. Shipbuilding consumes one move and one iron per hull. A `frigate` upgrade costs three charts and doubles firepower. A `transport` costs two charts and carries one trained Pike via `embark`. Both sail together. Use `broadside` within two tiles, then `landPike` beside a defeated fort to claim it. A `blockade` stops that rival's investment for two turns. On fleet turns two and four Copper and Indigo settle available coasts. An armed fort adds one point per investment.
-
-Can a trading partner protect its own lane? Every third fleet turn pirates cut the oldest unallied route until defeated, suspending its imports and Maritime victory. Use `alliance` beside a trading port before the raid for two charts. After three connected turns the ally forms a republic and doubles exports. The ocean view exposes fleet status, surveyed flags and port allegiance.
-
-Can a fleet keep delivering when its home city floods? Stand in an active city, research Sailing and issue `launch` for two charts. Use `sailE` four times, advance and issue `route`. Flood and restore the home tile. The ship can move while trade is paused. Supply an integer `board.oceanSeed` at launch for a reproducible separate chart. Pass `district.league.ocean` to `drawSeaChart(ctx,view,left,top,width,height)` from the frontier entry point. The chart exposes only surveyed cells. The rival science and culture races start on launch.
-
-Can a high tax rate stall a wonder? Start a nation, adopt the Crown and set tax to two. Compare the projected mood in `district.league.nation` with the next turn. Zero happiness suspends national benefits and construction. Lower the rate or hold a festival. Existing leagues receive no national effects until a player chooses Lyra, Flint or Delta. The nation orders follow barter. See `test/league.test.mjs` for both wonder victories.
-
-Can a company take a fortified town without a Sapper? Use `district.league.war` for company health, aim and diplomatic status. Fire twice on a visible town in consecutive turns, then march in before it repairs. The new orders follow `improve`. The siege interrupts rival production and prestige. Treaty signatures lift sieges. See the battlefield cases in `test/league.test.mjs` for the order sequence and coalition rules.
-
-Can a fifth step stay supplied? Use `pave` on two surveyed tiles along the route. Each road or host bridge costs half a supply step. Check `district.league.land` for surveyed visible cells, current ownership and projected income. Issue `improve` on supplied friendly land. City influence expands at two and four residents. Equally strong claims suspend work until the border moves. Towns develop resources too, so taking a post can transfer production. The board still owns terrain and visibility.
-
-Can you take a post without moving your surveyors? Leave a crew in a city, research Drill, wait two turns and issue `muster`. Use `marchN`, `marchE`, `marchS` or `marchW` on surveyed land, and `cycle` between companies. Read `district.league.town`, `iron` and `command`. The new orders follow Embassies. Existing Three Banners cities start with one resident and no stored food. Earlier single-rival games retain their rules.
-
-For a new settlement pass both `banners:true` and `rivalEconomy:true` to the frontier board. Existing districts resume unchanged. The optional `district.league` in the order view exposes explored supply tiles, the Indigo council, separate delivery counts and consecutive control turns. The host still owns saves and terrain. Use the order IDs in `test/league.test.mjs`.
-
-Try cutting a surveyed link by flooding it. Disconnected queues wait, posted pikes stop protecting their posts and control progress resets at turn end. Reclaiming dry ground or surveying a detour restores service. A city reaches four cardinal steps, seven with Logistics. The game resolves victories after both nations move.
-
-### Rival towns (v0.52.0)
-
-Enable `board.rivalEconomy` before calling `settleBorders`. Use true for new games and "legacy" when loading a save. The existing realm, if present, always takes precedence. Old campaigns keep their posts, fixed two-chart treaty and delivery goal. New rivals found a town at a crossroads. Look at `frontierOrders(state,board).district.rival` for the public report and explored patrol. Map positions remain subject to the visibility callback.
-
-Can you delay recruitment? A town produces food and wood on top of the post’s terrain yield. Denying a town or flooding land cuts production. Patrols consume food. A second patrol needs four food and three wood in stock and uses three of each on recruitment. A truce prevents recruitment and stockade construction. Compare the two openings in `test/rival.test.mjs`.
-
-### Border campaigns (v0.51.0)
-
-Call `settleBorders(state, board, seed)` from `@rb/arcade/systems/frontier` after starting or loading a frontier. It preserves existing campaigns and results. The district uses at most 11×11 cells, with up to seven reachable posts. The optional board visibility function filters markers. Without this opt-in the original score clock still applies.
-
-Can diplomacy outrun expansion? On the same seed, try claiming four posts, then try spending the two starting charts on an Archive. Queue two caravans as charts arrive. Sign a four-turn treaty before delivery. A hall halves production time, a flooded site pauses work and a waiting caravan blocks the next job. Orders are rechecked at commit. The rival earns prestige for capturing posts and each operating post each turn, and avoids defended targets. Two troops or one troop plus a fort deter an attack. See `test/borders.test.mjs`.
-
-### Frontier survey (v0.50.0)
-
-Can two crews save moves by splitting up? Import the functions in `test/frontier.test.mjs` from `@rb/arcade/systems/frontier`. Start on a flat 3×3 board at (1,1). Move east and switch crews. Jade still has two moves. Link before moving instead and both earn survey experience but both pay movement. Call `advanceFrontier` exactly once per host turn and credit its returned lodge supplies. Save the sparse state with the game. Hosts supply tile names, rough and water flags and optional visibility.
-
-### Forecasting provisions (v0.49.0)
-
-Use `planRations({stock:1, harvest:2, reserve:2, demand:4})` from `@rb/arcade/systems/provisions` to compare turns without mutating a save. Three fresh meals and one reserve feed four residents, leaving one reserve. The game supplies usable quantities and owns weather, spoilage, growth and penalties. See `test/provisions.test.mjs`.
-
 ### Revisiting a dungeon (v0.47.0)
 
 What persists when you retreat, take a step and return? Run
@@ -167,7 +104,7 @@ Games own calendar rules, playback speed, colours and effects.
 
 ## Use
 
-Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.5.0. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
+Pin a release tag in `package.json` as `"@rb/arcade": "github:Rick-Boardman/vr-arcade#vX.Y.Z"` and replace `vX.Y.Z` with that tag. Package version 0.5.0 adds game entry over the racing contract released in v0.4.0. Package version 0.6.0 sets the optional Halo peer to >=0.3.18. Package version 0.7.0 adds pack separation to `./racing`: circles in the course frame, solved at a fixed timestep, with radius, stiffness and max push. Tests install Halo v0.3.47. In a headset that release draws the HUD on its own sphere, always on top of the world: XR HUD materials have depthTest false and write none, and a controller ray that hits a panel belongs to the panel. Halo still accepts `setXrSceneRayTest` and does not consult it. Course, audio, presentation, racing and entry keep their contracts. The tag is cut from the merged pull request. Browser ESM is shipped directly; no consumer bundler is required. Map each subpath to installed source:
 
 ```html
 <script type="importmap">
