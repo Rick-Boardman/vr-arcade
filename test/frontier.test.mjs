@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {startFrontier,orderFrontier,advanceFrontier,frontierOrders} from "../src/frontier.js";
+import {campaignArt,startFrontier,orderFrontier,advanceFrontier,frontierOrders} from "../src/frontier.js";
+test("campaign artwork requires both game-owned sources",()=>{
+  for(const paths of [undefined,{}, {citadels:"fort.webp"}, {meadow:"field.webp"}]){
+    assert.throws(()=>campaignArt(paths),/game-owned/);
+  }
+});
 const board={width:4,height:4,tile:(x,y)=>({name:"land",water:x===3,rough:y===0})};
 test("split, meet and pay terrain per unit without replaying discovery",()=>{
   const s=startFrontier(1,1), go=id=>orderFrontier(s,board,id);

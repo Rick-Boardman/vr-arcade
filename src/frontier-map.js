@@ -114,10 +114,11 @@ export function marchPose(unit,time){
 
 // Draw at 128 design units, with the foot of the landmark near (64,110).
 const colors={Hearth:"#267568",Delta:"#137cb0",Flint:"#89482f",Lyra:"#bd4163",rival:"#bb4229",indigo:"#6154af"};
-export function campaignArt(){
+export function campaignArt(paths){
+  if(!paths?.citadels||!paths.meadow)throw new Error("[arcade] Supply game-owned citadel and meadow URLs");
   const citadels=new Image(),meadow=new Image();
-  citadels.src=new URL("./citadels.webp",import.meta.url).href;
-  meadow.src=new URL("./meadow.webp",import.meta.url).href;
+  citadels.src=paths.citadels;
+  meadow.src=paths.meadow;
   return Promise.all([citadels.decode(),meadow.decode()]).then(()=>({citadels,meadow}));
 }
 export function drawLandmark(ctx,style,size=1,art,district){
