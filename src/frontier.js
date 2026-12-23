@@ -74,6 +74,11 @@ function choices(s, board) {
     });
   offer("trade","Trade 2 for 4",!has("Guilds")?"Research Guilds":s.traded?"Once per turn":s.charts<2?"Need 2 charts":null,()=>{
     s.charts-=2;s.prestige+=4;s.rival++;s.traded=true;
+    const realm=s.borders?.realm;
+    if(realm&&!s.outcome){
+      realm.trust++;realm.timber++;
+      if(realm.grievance)realm.grievance--;
+    }
   });
   if(s.borders)borderOrders(s,board,offer,site);
   return {u,here,site,together,orders,district:borderView(s,board)};

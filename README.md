@@ -13,6 +13,12 @@ Choose a family and a module, for example `@rb/arcade/expedition/visits`. Each p
 | motion | current, gait, grove, course, racing |
 | experience | audio, presentation, entry |
 
+### Rival towns (v0.52.0)
+
+Enable `board.rivalEconomy` before calling `settleBorders`. Use true for new games and "legacy" when loading a save. The existing realm, if present, always takes precedence. Old campaigns keep their posts, fixed two-chart treaty and delivery goal. New rivals found a town at a crossroads. Look at `frontierOrders(state,board).district.rival` for the public report and explored patrol. Map positions remain subject to the visibility callback.
+
+Can you delay recruitment? A town produces food and wood on top of the post’s terrain yield. Denying a town or flooding land cuts production. Patrols consume food. A second patrol needs four food and three wood in stock and uses three of each on recruitment. A truce prevents recruitment and stockade construction. Compare the two openings in `test/rival.test.mjs`.
+
 ### Border campaigns (v0.51.0)
 
 Call `settleBorders(state, board, seed)` from `@rb/arcade/systems/frontier` after starting or loading a frontier. It preserves existing campaigns and results. The district uses at most 11×11 cells, with up to seven reachable posts. The optional board visibility function filters markers. Without this opt-in the original score clock still applies.
