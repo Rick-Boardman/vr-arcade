@@ -1,3 +1,4 @@
+import {govern} from "./nation.js";
 import {coalition,liftSiege,wounded,hit,truce} from "./parley.js";
 import {harvestWorks} from "./works.js";
 import {startLeague,indigoState,leagueOrders,leagueView,leagueVictory,supply,growCities} from "./league.js";
@@ -232,6 +233,7 @@ export function advanceBorders(s,board) {
       const finalNetwork=supply(s,board);
       harvestWorks(s,board,finalNetwork);
       growCities(s,finalNetwork);
+      govern(s,finalNetwork,news);
       leagueVictory(s,board);
     }
   }

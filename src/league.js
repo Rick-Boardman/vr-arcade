@@ -1,3 +1,4 @@
+import {nationView,nationOrders,nationVictory} from "./nation.js";
 import {warView,warOrders,hit,wounded,liftSiege,truce} from "./parley.js";
 import {landView,workOrders,paved} from "./works.js";
 import {rivalReport,terms} from "./rival.js";
@@ -56,7 +57,7 @@ export function leagueView(s,board,visible){
   const army=l.companies??[],unit=army[l.selected??0];
   const town=city?city.city+" · "+(city.focus??"Mixed")+" · Pop "+(city.pop??1)+" · Food "+(city.food??0)+"/4":"Stand on a city to recruit";
   const command=unit?"Co "+(l.selected+1)+" ("+key(unit)+") · "+unit.steps+" moves · "+(net.connected.has(key(unit))?"Supplied":"Cut off"):"No company · Research Drill";
-  return {town,command,war:warView(s,board,net),iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
+  return {town,command,nation:nationView(s,net),war:warView(s,board,net),iron:l.iron??0,indigo:rivalReport(indigoState(s),visible),band:visible(i.band)?i.band:null,
     land:landView(s,board,net,visible),towns:net.cities.length,supplied:net.posts,linked:net.connected.has(key(u)),
     routes:[...net.connected].map(k=>{const [x,y]=k.split(",").map(Number);return {x,y};}).filter(p=>visible(p)),
     research:techs.map(([id,,,effect])=>({id,effect})),
@@ -148,6 +149,7 @@ export function leagueOrders(s,board,offer,site){
   }
   workOrders(s,board,net,offer);
   warOrders(s,board,net,offer);
+  nationOrders(s,net,offer,site);
 }
 
 export function growCities(s,net){
@@ -169,7 +171,9 @@ export function leagueVictory(s,board){
   l.hold=net.posts>=4?l.hold+1:0;
   l.enemyHold=held("rival")?l.enemyHold+1:0;
   i.hold=held("indigo")?i.hold+1:0;
+  const victory=nationVictory(s,net);
   if(l.hold>=3)s.outcome="Dominion won";
+  else if(victory)s.outcome=victory;
   else if(net.cities.length&&s.known.includes("Embassies")&&b.deliveries>=2&&i.deliveries>=2)s.outcome="Alliance won";
   else if(net.cities.length&&s.known.includes("Civics")&&s.prestige>=48)s.outcome="Charter won";
   else if(l.enemyHold>=3||s.rival>=48)s.outcome="Copper won";
