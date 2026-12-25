@@ -358,6 +358,15 @@ the tick and current view, omitting sensitive fields.
 ## World and behavior helpers
 
 Import `stepCreature` and `legPose` from `@rb/arcade/creatures`.
+
+For articulated rigs import `supportGait` from `@rb/arcade/support-gait`.
+Pass an array of `{a,b,phase}` and `{height,direction,stride}`. Each link
+is a rest offset `{x,y}` in the travel plane with Y up. Phase is in cycles,
+direction is ±1, and stride defaults to 0.54 times height. The returned
+function takes travel distance, movement weight and crouch (both 0–1).
+Apply each result's upper, lower and foot offsets in radians to the rest
+pose. Copy the results to retain them across calls. Rendering and ground
+contact belong to the caller.
 Each tick call `stepCreature(actor,{dt,seed,mode,targets,neighbors,open})`
 with persistent plain state starting at `{x,z}`, a distinct numeric seed,
 seconds up to 0.1, positions and a walkability predicate. Modes are wander,
