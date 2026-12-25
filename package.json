@@ -1,6 +1,6 @@
 {
   "name": "@rb/arcade",
-  "version": "0.66.1",
+  "version": "0.66.2",
   "description": "Shared game modules (audio, player presentation, seeded courses, racing, Magna game entry) over Halo and game-owned assets and policies",
   "license": "Apache-2.0",
   "type": "module",
