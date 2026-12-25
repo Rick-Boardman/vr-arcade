@@ -2,6 +2,7 @@
   "name": "@rb/arcade-grove",
   "version": "0.1.0",
   "description": "Generate seeded oak, elm and fir geometry and cutout textures with your Three.js instance.",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "sideEffects": false,

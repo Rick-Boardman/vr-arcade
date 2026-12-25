@@ -2,6 +2,7 @@
   "name": "@rb/arcade-racing",
   "version": "0.1.0",
   "description": "Track laps, gaps and standings and separate racers on open or closed courses.",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
