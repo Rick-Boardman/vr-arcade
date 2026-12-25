@@ -1,0 +1,9 @@
+Arcade
+Copyright 2026 Richard Boardman
+
+Licensed under the Apache License, Version 2.0.
+See LICENSE for the complete terms.
+
+The repository also carries Halo's usage clock in scripts/vendor/, under the
+Apache License, Version 2.0, with its own LICENSE and NOTICE beside it. It is not
+part of the installed package.

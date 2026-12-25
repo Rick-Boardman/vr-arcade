@@ -1,5 +1,11 @@
 # @rb/arcade
 
+Game parts for browser games: races, dungeons, trees, sound and saved progress.
+Take one module at a time. See [Arcade on Games in Bloom](https://www.gamesinbloom.com/tools/arcade).
+
+**Apache-2.0. Developers and AI coding agents are welcome to use, modify,
+distribute, and contribute.** See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
 ### Revisiting a dungeon (v0.47.0)
 
 What persists when you retreat, take a step and return? Run
