@@ -1,6 +1,6 @@
 {
   "name": "@rb/arcade-audio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Manage channels, voice limits and playback with Web Audio, HTML media or a custom adapter.",
   "license": "Apache-2.0",
   "private": true,
