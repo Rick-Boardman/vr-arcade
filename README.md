@@ -357,6 +357,16 @@ the tick and current view, omitting sensitive fields.
 
 ## World and behavior helpers
 
+Import `stepCreature` and `legPose` from `@rb/arcade/creatures`.
+Each tick call `stepCreature(actor,{dt,seed,mode,targets,neighbors,open})`
+with persistent plain state starting at `{x,z}`, a distinct numeric seed,
+seconds up to 0.1, positions and a walkability predicate. Modes are wander,
+follow, pursue and flee. Tune speed, stride, radius, sight, stop and turn
+(radians per second). The actor tracks angle from +Z, activity and gait.
+`legPose(actor,side,upper,lower,reach,clearance)` returns knee and foot
+offsets from the hip and neutral hip height. Alternate sides +1 and -1.
+Apply yaw to these local vectors in the consuming renderer.
+
 - /world courseMap(course, {width,height,padding,heading}) projects XZ to
   canvas pixels. Heading is radians from -Z toward +X. draw(ctx, markers)
   takes {distance,lateral,color,radius} entries for competitors or checkpoints.
