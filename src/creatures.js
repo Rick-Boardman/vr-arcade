@@ -43,11 +43,11 @@ export function stepCreature(a,{dt,seed=1,mode='wander',targets=[],neighbors=[],
  }else if(a.rest)step=0
  if(a.detour>0&&step>0){
   a.detour-=dt
-  angle=a.wish
+  angle=a.escapeAngle
   a.activity='detour'
  }
  let dx=Math.sin(angle),dz=Math.cos(angle)
- for(const b of neighbors){
+ for(const b of a.activity==='detour'?[]:neighbors){
   if(b===a)continue
   const d=Math.hypot(a.x-b.x,a.z-b.z)
   const space=radius+(b.radius??radius)
@@ -60,19 +60,32 @@ export function stepCreature(a,{dt,seed=1,mode='wander',targets=[],neighbors=[],
  const steer=Math.atan2(dx,dz)-a.angle
  const delta=Math.atan2(Math.sin(steer),Math.cos(steer))
  a.angle+=Math.max(-turn*dt,Math.min(turn*dt,delta))
- // Face the desired direction before accelerating. Probe both sides of the body.
+ // Use a fixed footprint. Rotating side probes can strand a turning actor
+ // closer to a wall than its radius, even on unobstructed return paths.
  step*=Math.max(0,Math.cos(delta))
  let travel=0
  if(step>0){
   const u=Math.sin(a.angle),v=Math.cos(a.angle)
   const x=a.x+step*u,z=a.z+step*v
-  if(open(x,z)&&open(x+radius*u,z+radius*v)&&open(x+radius*v,z-radius*u)&&open(x-radius*v,z+radius*u)){
+  const clear=(x,z)=>open(x,z)&&open(x+radius,z)&&open(x-radius,z)&&open(x,z+radius)&&open(x,z-radius)
+  if(clear(x,z)){
    a.x=x;a.z=z;travel=step
   }else{
    a.activity='blocked'
    if(!(a.detour>0)){
     const side=random()<.5?-1:1
-    a.wish=a.angle+side*1.95
+    // Prefer an open arc away from the obstacle. A random quarter-turn
+    // can repeatedly face the wall when a pursuer cuts off one side.
+    const probe=radius+speed*dt
+    let escape=a.angle+Math.PI
+    for(const offset of [1.95,-1.95,2.5,-2.5,1.2,-1.2]){
+     const candidate=a.angle+side*offset
+     if(clear(a.x+probe*Math.sin(candidate),a.z+probe*Math.cos(candidate))){
+      escape=candidate
+      break
+     }
+    }
+    a.escapeAngle=a.wish=escape
     a.timer=a.detour=.45+2/turn
    }
   }
