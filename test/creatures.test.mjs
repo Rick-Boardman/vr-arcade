@@ -38,6 +38,21 @@ test('a visible target beyond a post prompts a detour',()=>{
  }
  assert.ok(detour&&a.z>2)
 })
+test('a crowded retreat keeps clearance through turns and does not stall at a wall',()=>{
+ const actors=[.46,.46,.73].map((size,i)=>({size,x:(i*3-3)*.73,z:6.85+i*1.19,angle:i*2.4}))
+ let idle=0
+ for(let tick=0;tick<1500;tick++){
+  for(const [i,a] of actors.entries()){
+   stepCreature(a,{dt:.04,seed:i+1,mode:i===2?'flee':'pursue',
+    targets:i===2?actors.slice(0,2):[actors[2]],neighbors:actors,
+    sight:i===2?3:20,stop:.62,turn:6,speed:2.5,radius:a.size*.46,
+    open:(x,z)=>Math.abs(x)<=2.81&&z>=-5&&z<=11.5})
+   assert.ok(Math.abs(a.x)+a.size*.46<=2.81)
+  }
+  idle=actors.every(a=>a.travel<1e-5)?idle+1:0
+  assert.ok(idle<100)
+ }
+})
 test('opposite feet swing with constant bone lengths',()=>{
  const pose={swing:.4,lift:.6}
  const leg=s=>legPose(pose,s,.24,.22,.11,.06)
