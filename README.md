@@ -1,5 +1,9 @@
 # @rb/arcade
 
+The course example is a free inspection view. Halo's spatial profile lets
+you look around with left drag, pan with right drag and inspect the circuit
+from underneath. Driving, pursuit and cockpit controls belong to the games.
+
 Game parts for browser games: races, dungeons, trees, sound and saved progress.
 Take one module at a time. See [Arcade on Games in Bloom](https://www.gamesinbloom.com/tools/arcade).
 
