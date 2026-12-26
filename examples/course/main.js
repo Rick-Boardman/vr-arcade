@@ -16,6 +16,7 @@ const course = buildCourse({ seed: 7, kind: "circuit", halfWidth: 7 });
 const surface = buildCourseSurface(course, { segmentCount: 48 });
 
 const { renderer, scene, camera, hudSystem, navigation, controllers, getWorldControlsEnabled } = createSceneHudBootstrap({
+  profile: "spatial",
   THREE,
   canvas,
   configureScene: (worldScene) => {

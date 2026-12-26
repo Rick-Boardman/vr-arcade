@@ -1,6 +1,6 @@
 {
   "name": "@rb/arcade",
-  "version": "0.66.2",
+  "version": "0.66.3",
   "description": "Shared game modules (audio, player presentation, seeded courses, racing, Magna game entry) over Halo and game-owned assets and policies",
   "license": "Apache-2.0",
   "type": "module",
@@ -67,7 +67,7 @@
     }
   },
   "devDependencies": {
-    "@rb/halo": "github:Rick-Boardman/vr-halo#v0.3.47",
+    "@rb/halo": "github:Rick-Boardman/vr-halo#v0.8.2",
     "iwer": "2.9.2",
     "playwright": "1.66.1"
   }
